@@ -301,37 +301,6 @@ to
 
     :return: The Module moved to the target device.
 
-    Example::
-
-        import numpy as np
-        import pyvqnet
-        from pyvqnet.tensor import QTensor
-        from pyvqnet.nn import Linear, Module
-        from pyvqnet.utils import set_random_seed
-
-        class Net(Module):
-            def __init__(self):
-                super().__init__()
-                self.li = Linear(4, 2)
-
-            def forward(self, x):
-                return self.li(x)
-
-        set_random_seed(42)
-        net = Net()
-        x = QTensor(np.ones([2, 4]))
-
-        net.to("cpu")
-        print(net.to("cpu") is net, net.li.weights.device)
-        try:
-            net.to(pyvqnet.kfloat16)         # only devices are accepted, not dtypes
-        except TypeError as e:
-            print("TypeError:", e)
-
-        # True cpu
-        # TypeError: float16 is not a device: pass a legacy device code (DEV_CPU, DEV_GPU_0..DEV_GPU_7), a device name ('cpu', 'cuda', 'cuda:<index>'), a Device, or a torch.device
-
-
 .. _save_parameters:
 
 Saving and Loading Model Parameters
@@ -547,7 +516,6 @@ Parameter.from_tensor
 
     Example::
 
-        from pyvqnet import kfloat16
         from pyvqnet.nn import Module, Parameter, ParameterDict
         from pyvqnet.tensor import QTensor
         from pyvqnet.utils import set_random_seed
@@ -562,7 +530,6 @@ Parameter.from_tensor
         class Net(Module):
             def __init__(self):
                 super().__init__()
-                self.pd = ParameterDict({"scale": QTensor([0.5], dtype=kfloat16, requires_grad=True)})
 
             def forward(self, x):
                 return x * self.pd["scale"]
@@ -577,7 +544,6 @@ Parameter.from_tensor
         #  [3.,4.]]
         # <Parameter [2, 2] DEV_CPU float32>
         # True
-        # Parameter float16
         # ['pd.scale']
 
 
@@ -655,7 +621,6 @@ Conv2D
     :param bias_initializer: `callable` - Bias initialization method. Defaults to empty, which uses kaiming_uniform.
     :param dilation_rate: `int` - Dilation size. Default: 1.
     :param group: `int` - Number of groups for grouped convolution. Default: 1.
-    :param dtype: Data type of the parameters. Default: None, which uses the default data type kfloat32 (32-bit floating point). It can also be ``kfloat16``, in which case the input tensor must also be ``kfloat16``.
     :param name: Name of the module. Default: "".
 
     :return: A 2-D convolution instance.
@@ -685,8 +650,6 @@ Conv2D
         x = test_conv.forward(x0)
         print(x)
 
-        conv16 = Conv2d(ic, oc, (3, 3), (2, 2), "same", dtype=pyvqnet.kfloat16)
-        print(conv16(x0.astype(pyvqnet.kfloat16)).dtype)
 
         # True
 
@@ -706,7 +669,6 @@ Conv2D
         #    [  1.6875006,-30.899015 , 11.249098 ],
         #    [ -3.863109 ,-28.361012 ,-28.58072  ]]]]
         # <QTensor [2, 2, 3, 3] DEV_CPU float32>
-        # float16
 
 ConvT2D
 =================================
@@ -1402,7 +1364,6 @@ Linear
     :param weight_initializer: `callable` - Weight initialization function. Defaults to empty, which uses he_uniform.
     :param bias_initializer: `callable` - Bias initialization parameter. Defaults to empty, which uses he_uniform.
     :param use_bias: `bool` - Whether to use a bias term. Enabled by default. When it is ``False``, the attribute ``bias`` is ``None`` and does not appear in ``parameters()`` or ``state_dict()``.
-    :param dtype: Data type of the parameters. Default: None, which uses the default data type kfloat32 (32-bit floating point). It can also be ``kfloat16``, in which case the input tensor must also have the data type ``kfloat16``.
     :param name: Name of the linear layer. Default: "".
 
     :return: A linear layer instance.
@@ -1431,8 +1392,6 @@ Linear
         print([n for n, _ in nb.named_parameters()])
         print(list(nb.state_dict().keys()))
 
-        n16 = Linear(cin, cout, dtype=pyvqnet.kfloat16)
-        print(n16.weights.dtype, n16(input.astype(pyvqnet.kfloat16)).dtype)
 
         # [[[  1.4863188,  3.3430684,  4.2540674, -1.5380379,  3.6695848],
         #   [  7.075008 ,  9.796321 , 12.300696 , -4.0635676,  6.7248497],
@@ -1442,7 +1401,6 @@ Linear
         # None
         # ['weights']
         # ['weights']
-        # float16 float16
 
 Dropout
 =================================
@@ -1580,7 +1538,6 @@ GRU
      if False, the input shape is [seq_len,batch_size,feature_dim]. Default: True.
     :param use_bias: If False, the module does not use bias terms. Default: True.
     :param bidirectional: If True, becomes a bidirectional GRU. Default: False.
-    :param dtype: Data type of the weights. Default: None, which uses the default data type kfloat32 (32-bit floating point). It can also be ``kfloat16`` or ``kbfloat16``.
     :param name: Name of this module. Default: "".
 
     :return: GRU instance
@@ -1617,59 +1574,6 @@ GRU
         # ...
         # <QTensor [4, 3, 6] DEV_CPU float32>
 
-    Running GRU, LSTM and RNN with ``kfloat16``:
-
-    Example::
-
-        from pyvqnet import kfloat16, kfloat32
-        from pyvqnet.nn import GRU, LSTM, RNN
-        from pyvqnet.tensor import QTensor, tensor
-        from pyvqnet.utils import set_random_seed
-        import numpy as np
-
-        set_random_seed(7)
-        x_np = np.random.randn(2, 5, 4).astype(np.float32)
-
-        gru = GRU(4, 3, dtype=kfloat16)
-        x = QTensor(x_np).astype(kfloat16)
-        x.requires_grad = True
-        y, h = gru(x)
-        print(y.dtype, h.dtype, h.shape)
-        print(y[0, 0].astype(kfloat32))
-        y.backward(tensor.ones(y.shape, dtype=kfloat16))
-        print(x.grad.dtype, x.grad[0, 0].astype(kfloat32))
-
-        y2, h2 = gru(x.detach())
-        print(h2.dtype)
-        try:
-            gru(x.detach(), tensor.zeros([1, 2, 3]))
-        except RuntimeError as e:
-            print("RuntimeError:", e)
-
-        try:
-            gru(QTensor(x_np))
-        except ValueError as e:
-            print("ValueError:", e)
-
-        lstm = LSTM(4, 3, dtype=kfloat16)
-        y, (hn, cn) = lstm(x)
-        print(y.dtype, hn.dtype, cn.dtype)
-        rnn = RNN(4, 3, dtype=kfloat16)
-        y, h = rnn(x)
-        print(y.dtype, h.dtype)
-
-        # float16 float16 [1, 2, 3]
-
-        # [ 0.1699219,-0.2719727,-0.2375488]
-        # <QTensor [3] DEV_CPU float32>
-        # float16 
-        # [0.0666504,0.3215332,0.3046875,0.104126 ]
-        # <QTensor [4] DEV_CPU float32>
-        # float16
-        # RuntimeError: Expected hidden state dtype (float32) to match weight dtype (float16).
-        # ValueError: RNN input dtype (float32) does not match weight dtype (float16). Convert both to the same dtype.
-        # float16 float16 float16
-        # float16 float16
 
 RNN
 =================================
@@ -1694,7 +1598,6 @@ RNN
      if False, the input shape is [seq_len,batch_size,feature_dim]. Default: True.
     :param use_bias: If False, the module does not use bias terms. Default: True.
     :param bidirectional: If True, becomes a bidirectional RNN. Default: False.
-    :param dtype: Data type of the weights. Default: None, which uses the default data type kfloat32 (32-bit floating point). It can also be ``kfloat16`` or ``kbfloat16``.
     :param name: Name of this module. Default: "".
 
     :return: RNN instance
@@ -1754,7 +1657,6 @@ LSTM
      if False, the input shape is [seq_len,batch_size,feature_dim]. Default: True.
     :param use_bias: If False, the module does not use bias terms. Default: True.
     :param bidirectional: If True, becomes a bidirectional LSTM. Default: False.
-    :param dtype: Data type of the weights. Default: None, which uses the default data type kfloat32 (32-bit floating point). It can also be ``kfloat16`` or ``kbfloat16``.
     :param name: Name of this module. Default: "".
 
     :return: LSTM instance
@@ -1831,7 +1733,6 @@ Dynamic_GRU
     :param batch_first: If True, the input shape is [batch size, sequence length, feature dimension];
     :param use_bias: If False, the layer does not use the bias weights b_ih and b_hh. Default: True.
     :param bidirectional: If True, becomes a bidirectional GRU. Default: False.
-    :param dtype: Data type of the weights. Default: None, which uses the default data type kfloat32 (32-bit floating point). It can also be ``kfloat16`` or ``kbfloat16``.
     :param name: Name of this module. Default: "".
 
     :return: A Dynamic_GRU class instance
@@ -1919,7 +1820,6 @@ Dynamic_RNN
      if False, the input shape is [sequence length, batch size, feature dimension]. Default: True.
     :param use_bias: If False, the module does not use bias terms. Default: True.
     :param bidirectional: If True, becomes a bidirectional RNN. Default: False.
-    :param dtype: Data type of the weights. Default: None, which uses the default data type kfloat32 (32-bit floating point). It can also be ``kfloat16`` or ``kbfloat16``.
     :param name: Name of this module. Default: "".
 
     :return: Dynamic_RNN instance
@@ -2010,7 +1910,6 @@ Dynamic_LSTM
      if False, the input shape is [sequence length, batch size, feature dimension]. Default: True.
     :param use_bias: If False, the module does not use bias terms. Default: True.
     :param bidirectional: If True, becomes a bidirectional LSTM. Default: False.
-    :param dtype: Data type of the weights. Default: None, which uses the default data type kfloat32 (32-bit floating point). It can also be ``kfloat16`` or ``kbfloat16``.
     :param name: Name of this module. Default: "".
 
     :return: Dynamic_LSTM instance
@@ -2302,126 +2201,6 @@ SDPA
             out_sdpa = model(query_p, key_p, value_p)
 
             out_sdpa.backward()
-
-Data Loading
-**********************************************************
-
-DataLoader
-=================================
-
-.. py:class:: pyvqnet.data.DataLoader(dataset, batch_size=1, shuffle=None, sampler=None, batch_sampler=None, seed=None, num_workers=0, prefetch_factor=None, collate_fn=None, drop_last=False, timeout=0, multiprocessing_context=None, persistent_workers=False)
-
-    Data loader. It fetches the data from ``dataset`` batch by batch; each element it returns is an ``(x, y)`` batch, and the data in a batch are stacked into QTensors.
-
-    ``dataset`` can be a subclass of ``pyvqnet.data.data.Dataset`` that implements ``__getitem__`` and ``__len__`` (map-style),
-    or a subclass of ``pyvqnet.data.data.IterableDataset`` (iterable-style). For an iterable-style dataset, ``shuffle``, ``sampler`` and ``batch_sampler`` must keep their default values; otherwise a ``ValueError`` is raised.
-
-    :param dataset: The dataset.
-    :param batch_size: Number of samples per batch, default 1. When ``None``, no automatic batching is performed.
-    :param shuffle: Whether to shuffle the data at every epoch, default ``None``. Mutually exclusive with ``sampler``.
-    :param sampler: Custom sampler ``pyvqnet.data.Sampler``. ``shuffle=True`` must not be set once a sampler is given.
-    :param batch_sampler: Custom batch sampler. Once it is given, ``batch_size``, ``shuffle``, ``sampler`` and ``drop_last`` must keep their default values.
-    :param seed: Random seed used for shuffling when ``shuffle=True``; ``None``, the default, means 42.
-    :param num_workers: Number of subprocesses that read the data, default 0 (the data are read in the main process). Must not be negative.
-    :param prefetch_factor: Maximum number of batches prepared in advance by each worker process. It can only be specified when ``num_workers > 0``, in which case the default is 2.
-    :param collate_fn: Function that merges a batch of samples into a single batch; ``pyvqnet.data.collate.default_collate`` is used by default.
-    :param drop_last: Whether to drop the last batch if it is smaller than ``batch_size``, default ``False``.
-    :param timeout: Timeout in seconds for waiting for a batch, default 0 (no timeout). Must not be negative.
-    :param multiprocessing_context: Start method of the subprocesses. When reading with multiple processes, passing ``"fork"`` explicitly is recommended:
-        Python 3.14 uses ``forkserver`` as the default start method on Linux, which the process protocol of this data loader does not support.
-        It can be a name from ``multiprocessing.get_all_start_methods()`` or a ``multiprocessing.context.BaseContext`` object;
-        it can only be used together with ``num_workers > 0``.
-    :param persistent_workers: When ``True``, the same worker processes are reused across epochs instead of being re-created for every epoch.
-        It requires ``num_workers > 0``. The processes are reused every time the ``DataLoader`` is iterated over again.
-
-    .. note::
-
-        A ``ValueError`` is raised in cases such as ``num_workers < 0``, ``timeout < 0``, specifying ``prefetch_factor`` or ``multiprocessing_context`` when ``num_workers == 0``,
-        ``persistent_workers=True`` with ``num_workers == 0``, and specifying both ``sampler`` and ``shuffle=True``.
-        This data loader does not support ``pin_memory``.
-
-    :return: A DataLoader object that can be iterated over; ``len()`` returns the number of batches.
-
-    Example::
-
-        import numpy as np
-        from pyvqnet.data import DataLoader
-        from pyvqnet.data.data import Dataset
-        from pyvqnet.utils import set_random_seed
-
-        class MyDataset(Dataset):
-            def __init__(self, x, y):
-                self.x, self.y = x, y
-
-            def __getitem__(self, index):
-                return self.x[index], self.y[index]
-
-            def __len__(self):
-                return len(self.x)
-
-        set_random_seed(42)
-        dataset = MyDataset(np.arange(12).reshape(6, 2), np.arange(6))
-
-        loader = DataLoader(dataset, batch_size=2, shuffle=True, seed=1, drop_last=True)
-        for xb, yb in loader:
-            print(xb.shape, yb.to_numpy().tolist(), type(xb).__name__)
-        print(len(loader))
-
-        from pyvqnet.data.data import IterableDataset
-
-        class Stream(IterableDataset):
-            def __iter__(self):
-                for i in range(5):
-                    yield np.array([i], dtype=np.float32), i
-
-        for xb, yb in DataLoader(Stream(), batch_size=2):
-            print(xb.to_numpy().reshape(-1).tolist(), yb.to_numpy().tolist())
-
-        # [2, 2] [4, 0] QTensor
-        # [2, 2] [2, 1] QTensor
-        # [2, 2] [5, 3] QTensor
-        # 3
-        # [0.0, 1.0] [0, 1]
-        # [2.0, 3.0] [2, 3]
-        # [4.0] [4]
-
-    Example::
-
-        import numpy as np
-        from pyvqnet.data import DataLoader
-        from pyvqnet.data.data import Dataset
-
-        class MyDataset(Dataset):
-            def __init__(self, x, y):
-                self.x, self.y = x, y
-
-            def __getitem__(self, index):
-                return self.x[index], self.y[index]
-
-            def __len__(self):
-                return len(self.x)
-
-        dataset = MyDataset(np.arange(12).reshape(6, 2), np.arange(6))
-
-        workers = DataLoader(dataset, batch_size=2, num_workers=2,
-                             multiprocessing_context="fork", persistent_workers=True)
-        for epoch in range(2):
-            print([yb[0].item() for _, yb in workers])
-
-        for kw in (dict(num_workers=2, multiprocessing_context="spawn "), dict(persistent_workers=True),
-                   dict(num_workers=0, prefetch_factor=2)):
-            try:
-                DataLoader(dataset, **kw)
-            except ValueError as e:
-                print("ValueError:", str(e).split("\n")[0])
-
-        # [0, 2, 4]
-        # [0, 2, 4]
-        # ValueError: multiprocessing_context option should specify a valid start method in ['forkserver', 'fork', 'spawn'], but got multiprocessing_context='spawn '
-        # ValueError: persistent_workers option needs num_workers > 0
-        # ValueError: prefetch_factor option could only be specified in multiprocessing.let num_workers > 0 to enable multiprocessing, otherwise set prefetch_factor to None.
-
-
 
 Loss Function Layers
 *********************************************************
@@ -3075,34 +2854,6 @@ Activation
     Subclasses must implement ``forward(x)``; directly calling a subclass that does not implement ``forward`` raises a ``NotImplementedError``.
 
     :param name: Activation module name. Default: "".
-
-    Example::
-
-        from pyvqnet.nn.native.activation import Activation, Sigmoid
-        from pyvqnet.tensor import QTensor
-
-        class MyAct(Activation):
-            pass
-
-        try:
-            MyAct()(QTensor([1.0]))
-        except NotImplementedError as e:
-            print("NotImplementedError:", e)
-
-        class Double(Activation):
-            def forward(self, x):
-                return 2 * x
-
-        print(Double()(QTensor([1.0, 2.0])))
-        print(Sigmoid()(QTensor([0.0])))
-
-        # NotImplementedError: MyAct must implement forward(x)
-
-        # [2.,4.]
-        # <QTensor [2] DEV_CPU float32>
-
-        # [0.5]
-        # <QTensor [1] DEV_CPU float32>
 
 Sigmoid
 =================================
@@ -3975,34 +3726,6 @@ precision_recall_f1_2_score
         - recall - Recall
         - f1 - F1 score
 
-    Example::
-
-        import numpy as np
-        from pyvqnet.tensor import tensor
-        from pyvqnet.utils import metrics as vqnet_metrics
-
-        y_true_Qtensor = tensor.QTensor([0, 0, 0, 0, 0, 1, 1, 1, 1, 1])
-        y_pred_Qtensor = tensor.QTensor([0, 0, 1, 1, 1, 0, 0, 1, 1, 1])
-
-        precision, recall, f1 = vqnet_metrics.precision_recall_f1_2_score(
-            y_true_Qtensor, y_pred_Qtensor)
-        print(precision, recall, f1)
-
-        precision, recall, f1 = vqnet_metrics.precision_recall_f1_2_score(
-            tensor.QTensor([-1, -1, 1, 1]), tensor.QTensor([-1, 1, 1, 1]))
-        print(precision, recall, f1)
-
-        for bad in (tensor.QTensor([0, 2, 1, 1]), tensor.QTensor([0.5, 0.5, 1, 1])):
-            try:
-                vqnet_metrics.precision_recall_f1_2_score(bad, y_pred_Qtensor[:len(bad.to_numpy().reshape(-1))])
-            except ValueError as e:
-                print("ValueError:", e)
-
-        # 0.5 0.6 0.5454545454545454
-        # 0.6666666666666666 1.0 0.8
-        # ValueError: y_true must use the {0,1} or {-1,1} label domain, got [0, 1, 2]
-        # ValueError: y_true must contain integer binary labels
-
 precision_recall_f1_N_score
 =================================
 
@@ -4028,49 +3751,6 @@ precision_recall_f1_N_score
         - precision - Precision
         - recall - Recall
         - f1 - F1 score
-
-    Example::
-
-        import numpy as np
-        from pyvqnet.tensor import tensor
-        from pyvqnet.utils import metrics as vqnet_metrics
-
-        reference_list = [1, 1, 2, 2, 2, 3, 3, 3, 3, 3]
-        prediciton_list = [1, 2, 2, 2, 3, 1, 2, 3, 3, 3]
-        y_true_Qtensor = tensor.QTensor(reference_list)
-        y_pred_Qtensor = tensor.QTensor(prediciton_list)
-
-        precision_micro, recall_micro, f1_micro = vqnet_metrics.precision_recall_f1_N_score(
-            y_true_Qtensor, y_pred_Qtensor, 3, average='micro')
-        print(precision_micro, recall_micro, f1_micro)
-
-        precision_macro, recall_macro, f1_macro = vqnet_metrics.precision_recall_f1_N_score(
-            y_true_Qtensor, y_pred_Qtensor, 3, average='macro')
-        print(precision_macro, recall_macro, f1_macro)
-
-        precision_weighted, recall_weighted, f1_weighted = vqnet_metrics.precision_recall_f1_N_score(
-            y_true_Qtensor, y_pred_Qtensor, 3, average='weighted')
-        print(precision_weighted, recall_weighted, f1_weighted)
-
-        print(vqnet_metrics.precision_recall_f1_N_score(
-            tensor.QTensor([0, 0, 1, 1]), tensor.QTensor([0, 1, 1, 1]), 2, average='macro'))
-        for call in (
-            lambda: vqnet_metrics.precision_recall_f1_N_score(
-                y_true_Qtensor, tensor.QTensor([0, 1, 1, 1, 2, 0, 1, 2, 2, 2]), 3, average='macro'),
-            lambda: vqnet_metrics.precision_recall_f1_N_score(
-                y_true_Qtensor, y_pred_Qtensor, 3, average='none'),
-        ):
-            try:
-                call()
-            except ValueError as e:
-                print("ValueError:", e)
-
-        # 0.6 0.6 0.6
-        # 0.5833333333333334 0.5888888888888889 0.5793650793650794
-        # 0.625 0.6 0.6047619047619047
-        # (0.8333333333333333, 0.75, 0.7333333333333334)
-        # ValueError: y_true and y_pred use different label domains (0-based vs 1-based, N=3)
-        # ValueError: wrong average ! expected one of 'micro', 'macro' or 'weighted'
 
 precision_recall_f1_Multi_score
 =================================
