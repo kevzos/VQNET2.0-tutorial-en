@@ -169,12 +169,8 @@ The following example shows how to perform variational quantum computation on a 
 Simulator
 =========================================
 
-QMachine
----------------------------------------------------------------
+.. py:class:: pyvqnet.qnn.vqc.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
 
-.. py:class:: pyvqnet.qnn.vqc.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False, state_storage=None)
-
-    Simulator class for variational quantum computation. Its states property contains the state vectors of the quantum circuit. ``states`` is a ``QTensor`` of shape ``(batchsize, 2, ..., 2)``; ``dtype`` is the data type used for the computation and ``state_storage`` is the storage data type of ``states`` (``None`` when it is not set).
 
     .. note::
 
@@ -182,10 +178,9 @@ QMachine
         (batchsize,*) dimensions for batch data training.
 
     :param num_wires: Number of qubits.
-    :param dtype: Data type used for the computation. Default: pyvqnet.kcomplex64, which corresponds to a parameter precision of pyvqnet.kfloat32. It can also be set to ``pyvqnet.kcomplex128``, which corresponds to a parameter precision of ``pyvqnet.kfloat64``. Passing ``pyvqnet.kcomplex32`` is equivalent to ``dtype=pyvqnet.kcomplex64`` together with ``state_storage=pyvqnet.kcomplex32``.
     :param save_ir: When set to True, saves the operations to originIR. Default: False.
-    :param state_storage: Storage data type of the state vector ``states``. Default: None, which means the same as ``dtype``. When it is set to ``pyvqnet.kcomplex32`` (or ``torch.complex32``), ``states`` is stored in half precision, with 4 bytes per amplitude; in this case ``dtype`` can only be ``pyvqnet.kcomplex64``, the computation inside the gates is still carried out at ``pyvqnet.kcomplex64`` precision, the gate parameters are stored as ``pyvqnet.kfloat16``, the gate matrices are ``pyvqnet.kcomplex32``, and the measurement results of ``MeasureAll`` and ``Probability`` have the data type ``pyvqnet.kfloat16``. Passing any other value raises ``ValueError``.
 
+    :param dtype: Data type used for the computation. Default: ``pyvqnet.kcomplex64`` with ``pyvqnet.kfloat32`` parameter precision; ``pyvqnet.kcomplex128`` with ``pyvqnet.kfloat64`` is also accepted.
     :return: Outputs a QMachine.
 
     Example::
@@ -194,7 +189,6 @@ QMachine
         qm = QMachine(4)
 
         print(qm.states)
-        print(qm.dtype, qm.state_storage, qm.num_wires, qm.batch_size)
 
         # [[[[[1.+0.j,0.+0.j],
         #     [0.+0.j,0.+0.j]],
@@ -209,18 +203,12 @@ QMachine
         #    [[0.+0.j,0.+0.j],
         #     [0.+0.j,0.+0.j]]]]]
         # <QTensor [1, 2, 2, 2, 2] DEV_CPU complex64>
-        # complex64 None 4 1
 
-    With ``state_storage=pyvqnet.kcomplex32``, ``dtype`` is still ``pyvqnet.kcomplex64``, ``states`` is stored as ``pyvqnet.kcomplex32`` and the measurement results have the data type ``pyvqnet.kfloat16``:
 
     .. code-block::
 
         from pyvqnet.qnn.vqc import QMachine, MeasureAll, ry
-        from pyvqnet import kcomplex32, tensor
 
-        # fp16 storage: the compute dtype stays kcomplex64, the states are complex32
-        qm = QMachine(3, dtype=kcomplex32)
-        print(qm.dtype, qm.state_storage, qm.states.dtype)
 
         x = tensor.QTensor([[0.3], [1.2]], requires_grad=True)
         qm.reset_states(2)
@@ -230,11 +218,9 @@ QMachine
         y.backward()
         print(x.grad)
 
-        # complex64 complex32 complex32
         #
         # [[0.9556],
         #  [0.3618]]
-        # <QTensor [2, 1] DEV_CPU float16> float16
         #
         # [[-0.2954102],
         #  [-0.9321289]]
@@ -251,7 +237,6 @@ QMachine
 
         Sets ``states`` of the simulator to the given quantum state, which can replace the default initial state :math:`|00\cdots 0\rangle` produced by ``reset_states``.
 
-        :param init_state: The normalized quantum state, a ``QTensor`` of shape ``(batchsize, 2, ..., 2)``, or of shape ``(2, ..., 2)`` (broadcast along the batch dimension to every sample). The norm of each sample must be 1, otherwise a ``ValueError`` is raised; the data type must be the same as ``dtype`` (including when ``state_storage=pyvqnet.kcomplex32``, in which case a ``pyvqnet.kcomplex64`` state is passed), and the device must be the same as that of the simulator.
 
         Example::
 
@@ -3290,7 +3275,6 @@ Probability
 
         The probability measurement result computed with this class is generally ``[b, 2**len(wires)]``, where b is the batch size passed to ``q_machine.reset_states(b)``; when ``wires`` is a single integer, ``len(wires)`` is 1. When a subset of the qubits is measured, the results are ordered by the computational basis states in the order of the ``wires`` list (the first qubit in the list is the most significant bit); when all qubits are measured, the results are ordered by ascending qubit index.
 
-        The data type of the result corresponds to the precision of the simulator: ``pyvqnet.kfloat32`` for ``pyvqnet.kcomplex64`` states, ``pyvqnet.kfloat64`` for ``pyvqnet.kcomplex128`` states and ``pyvqnet.kfloat16`` for states with ``state_storage=pyvqnet.kcomplex32``. This measurement can be used in ``pyvqnet.qnn.vqc.QuantumLayerAdjoint``, and the result can be differentiated with respect to the circuit parameters.
 
     Example::
 
@@ -3367,7 +3351,6 @@ MeasureAll
         If ``obs`` is a list, the measurement result computed with this class is generally ``[b, length of the obs list]``, where b is the batch size passed to ``q_machine.reset_states(b)``.
         If ``obs`` is a dictionary, the measurement result computed with this class is generally ``[b, 1]``, where b is the batch size passed to ``q_machine.reset_states(b)``.
 
-        The data type of the result corresponds to the precision of the simulator: ``pyvqnet.kfloat32`` for ``pyvqnet.kcomplex64`` states, ``pyvqnet.kfloat64`` for ``pyvqnet.kcomplex128`` states and ``pyvqnet.kfloat16`` for states with ``state_storage=pyvqnet.kcomplex32``. This measurement can be used in ``pyvqnet.qnn.vqc.QuantumLayerAdjoint``.
 
     Example::
 
@@ -3506,7 +3489,7 @@ QInfoMeasurement
 
         In the returned results, b is the batch size passed to ``q_machine.reset_states(b)``. The results of ``"purity"``, ``"variance"`` and ``"expectation"`` have shape ``(b, 1)``, except that ``"purity"`` returns the integer ``1`` directly when ``wires`` covers all qubits; the results of ``"entropy"``, ``"mutual_info"`` and ``"meyer_wallach"`` have shape ``(b,)``.
 
-        The data type of the result corresponds to the precision of the simulator: ``pyvqnet.kfloat32`` for ``pyvqnet.kcomplex64`` states, ``pyvqnet.kfloat64`` for ``pyvqnet.kcomplex128`` states and ``pyvqnet.kfloat16`` for states with ``state_storage=pyvqnet.kcomplex32`` (``"meyer_wallach"`` is still ``pyvqnet.kfloat32``). This measurement can be used in ``pyvqnet.qnn.vqc.QuantumLayerAdjoint``; there, ``"expectation"`` requires ``wires`` to be given, and the matrix of ``obs`` must have the size of the full register, ``(2**num_wires, 2**num_wires)``.
+        The data type of the result corresponds to the precision of the simulator: ``pyvqnet.kfloat32`` for ``pyvqnet.kcomplex64`` states and ``pyvqnet.kfloat64`` for ``pyvqnet.kcomplex128`` states (``"meyer_wallach"`` is still ``pyvqnet.kfloat32``). This measurement can be used in ``pyvqnet.qnn.vqc.QuantumLayerAdjoint``; there, ``"expectation"`` accepts a full-register matrix (``wires`` may be omitted or given in any order) or a small matrix acting on ``wires``; a matrix size that does not match ``wires`` raises ``ValueError``.
 
     On the simulators of the tensor-network backends (``pyvqnet.qnn.vqc.tn.native`` and ``pyvqnet.qnn.vqc.tn.torch``, for both MPS and non-MPS circuits), only ``"expectation"`` (with ``wires`` and the ``obs`` matrix, or with ``wires`` omitted and a matrix of the full-register size), ``"purity"`` and ``"variance"`` are supported, and the result has shape ``(b,)``; ``"entropy"``, ``"meyer_wallach"`` and ``"mutual_info"`` raise ``NotImplementedError``.
 
@@ -5234,7 +5217,7 @@ QuantumLayerAdjoint
 
     The adjoint mode is switched on automatically by this layer on every forward pass: when the forward pass starts, the ``QMachine`` used by ``vqc_module`` is switched to adjoint mode (``qm.is_adjoint()`` is then ``True``) and the gates of the circuit are recorded instead of being executed one by one; when the forward pass ends, the previous mode is restored (``qm.is_adjoint()`` is ``False``). When ``backward()`` is called, the whole circuit is swept in reverse starting from the state vector before the measurement, which gives the gradients of all input angles and all trainable parameters at once. The ``QMachine`` itself does not need any gradient mode to be set.
 
-    By default the forward and backward passes use the tiled adjoint path first and fall back to the gate-by-gate (per-op) adjoint path when a step is declined; this is controlled by the environment variable ``VQNET_ADJOINT_MODE``. The gates, measurements and data layouts accepted by the two paths are described in the ``Tiled Adjoint Path`` entry of this section. ``train()`` / ``eval()`` are used in the same way as for other ``pyvqnet.nn.Module``; whether the layer is in training mode does not affect its forward pass and gradient computation.
+    ``train()`` / ``eval()`` are used in the same way as for other ``pyvqnet.nn.Module``; whether the layer is in training mode does not affect its forward pass and gradient computation.
 
     :param vqc_module: A `pyvqnet.nn.Module` instance built only from the quantum circuit interfaces under ``pyvqnet.qnn.vqc``.
     :param name: Name of this layer. Default: "".
@@ -5253,7 +5236,7 @@ QuantumLayerAdjoint
 
         To measure the expectation of a Hermitian operator, use ``QInfoMeasurement("expectation", obs=...)``: the matrix in ``obs`` can be a ``2^n x 2^n`` matrix on the whole register (``wires`` may be omitted, or given in any order), or a smaller matrix acting on ``wires``; a ``ValueError`` is raised when the matrix size does not match ``wires``. With both forms, the forward values and gradients agree with those obtained without this layer.
 
-        The per-op adjoint path supports variational circuits composed of the following parameterized logic gates: ``RX``, ``RY``, ``RZ``, ``PhaseShift``, ``RXX``, ``RYY``, ``RZZ``, ``RZX``, ``U1``, ``U2``, ``U3``, and other non-parameterized logic gates. It also supports gates that can be decomposed into these gates (for example ``CRX``, ``CRY``, ``CRZ``, ``Toffoli``, ``CSWAP``, ``qft``, ``MulticontrolledX``). The three-parameter ``rot`` gate, called in its function form (``pyvqnet.qnn.vqc.rot``), can only be used on the tiled path and raises ``NotImplementedError`` on the backward pass of the per-op path; the ``Rot`` module form can be used on both paths.
+        The per-op adjoint path supports variational circuits composed of the following parameterized logic gates: ``RX``, ``RY``, ``RZ``, ``PhaseShift``, ``RXX``, ``RYY``, ``RZZ``, ``RZX``, ``U1``, ``U2``, ``U3``, and other non-parameterized logic gates. It also supports gates that can be decomposed into these gates (for example ``CRX``, ``CRY``, ``CRZ``, ``Toffoli``, ``CSWAP``, ``qft``, ``MulticontrolledX``).
 
     .. py:method:: invalidate_execution_plans()
 
@@ -5333,605 +5316,9 @@ QuantumLayerAdjoint
 
     The following example measures a 4x4 Hermitian operator with ``QInfoMeasurement("expectation")`` inside ``QuantumLayerAdjoint`` and compares the results with the automatic differentiation obtained without this layer.
 
-    Example::
-
-        import numpy as np
-        import pyvqnet
-        from pyvqnet.qnn.vqc import QInfoMeasurement, QuantumLayerAdjoint, QMachine, qcircuit
-        from pyvqnet.tensor import QTensor
-
-
-        class QModel(pyvqnet.nn.Module):
-            """Measures the expectation of a 4x4 Hermitian operator H after RX(theta) and CNOT."""
-
-            def __init__(self, obs):
-                super().__init__()
-                self.qm = QMachine(2, dtype=pyvqnet.kcomplex128)
-                self.theta = QTensor(np.array([[0.7]], np.float64), requires_grad=True)
-                self.measure = QInfoMeasurement("expectation", obs=obs)
-
-            def forward(self, x):
-                self.qm.reset_states(x.shape[0])
-                qcircuit.ry(q_machine=self.qm, wires=0, params=self.theta)
-                qcircuit.cnot(q_machine=self.qm, wires=[0, 1])
-                return self.measure(q_machine=self.qm)
-
-
-        H = np.array([[8, 4, 0, -6], [4, 0, 4, 0], [0, 4, 8, 0], [-6, 0, 0, 0]], np.complex128)
-        H1 = np.array([[1, 0], [0, -1]], np.complex128)
-        x = QTensor(np.zeros((2, 1)))
-
-        for obs in ({"observables": QTensor(H)},
-                    {"wires": (0, 1), "observables": QTensor(H)},
-                    {"wires": (1, 0), "observables": QTensor(H)},
-                    {"wires": (1,), "observables": QTensor(H1)}):
-            text = {k: (tuple(v) if not isinstance(v, QTensor) else v.shape) for k, v in obs.items()}
-            eager = QModel(obs)
-            y_eager = eager(x)
-            y_eager.sum().backward()
-            layer = QModel(obs)
-            y_tile = QuantumLayerAdjoint(layer)(x)
-            y_tile.sum().backward()
-            print(text, "value diff = %.1e, theta grad diff = %.1e" % (
-                abs(float(y_tile.to_numpy().ravel()[0]) - float(y_eager.to_numpy().ravel()[0])),
-                abs(float(layer.theta.grad.to_numpy().ravel()[0]) - float(eager.theta.grad.to_numpy().ravel()[0]))))
-
-        mismatched = QModel({"wires": (0, 1), "observables": QTensor(H1)})
-        try:
-            QuantumLayerAdjoint(mismatched)(x)
-        except ValueError as e:
-            print(f"ValueError: {e}")
-
-
-        # {'observables': [4, 4]} value diff = 0.0e+00, theta grad diff = 3.6e-15
-        # {'wires': (0, 1), 'observables': [4, 4]} value diff = 0.0e+00, theta grad diff = 3.6e-15
-        # {'wires': (1, 0), 'observables': [4, 4]} value diff = 1.8e-15, theta grad diff = 3.6e-15
-        # {'wires': (1,), 'observables': [2, 2]} value diff = 0.0e+00, theta grad diff = 0.0e+00
-        # ValueError: the observable is 2x2 but sits on 2 wire(s); pass the wires it acts on
-
     ``pyvqnet.qnn.vqc.QuantumAdjointLayer`` is an alias of ``QuantumLayerAdjoint``.
 
 
-
-
-Tiled Adjoint Path
----------------------------------------------------------------
-
-The forward and backward passes of ``QuantumLayerAdjoint`` use the tiled adjoint path first by default. This path compiles the recorded variational quantum circuit into a number of windows: each window is a contiguous range of qubits, and one C++ kernel launch updates the gates inside the window. The forward pass applies the whole circuit window by window and measures; the backward pass starts from the state vector before the measurement and completes the whole reverse sweep with one kernel call, giving the Jacobian matrix ``[batch, number of observable outputs, number of trainable parameter columns]``. The tiled path runs on both CPU and CUDA state vector simulators.
-
-A step that does not meet the conditions of the tiled path is said to be declined. Whether the execution falls back is decided by the environment variable ``VQNET_ADJOINT_MODE``: by default the step falls back to the gate-by-gate (per-op) adjoint path, and neither the forward result nor the gradients are affected; in tile-only mode an exception is raised.
-
-Circuits accepted by the tiled path:
-
-* **Data type**: the state vector is stored as ``complex64``, ``complex128`` or ``complex32`` (``QMachine(..., state_storage=pyvqnet.kcomplex32)``, computed at ``complex64`` precision). The ``dtype`` of the simulator must match the storage type of the state vector (with ``complex32`` storage, ``dtype`` can be ``complex32`` or ``complex64``).
-* **Window width**: 13 qubits for all three precisions on the CPU; on CUDA, 12 for ``complex64``, 11 for ``complex128`` and 13 for ``complex32``. Among the gates whose span exceeds the window width, only ``SWAP`` can run as a barrier gate (barrier, applied on its own to the whole state vector); in this case the forward pass still uses the tiled path, while the backward pass falls back to the per-op path.
-* **Gates** (both the function form and the module form are accepted):
-
-    * Recorded directly: ``RX``, ``RY``, ``RZ``, ``PhaseShift``, ``CRX``, ``CRY``, ``CRZ``, ``CNOT``, ``Hadamard``, ``PauliX``, ``PauliY``, ``PauliZ``, ``S``, ``T``, ``CZ``, ``SWAP``, ``Toffoli``, ``I``, ``CU1``.
-    * Replaced at record time by a sequence of the single-angle gates above: ``U3``, ``U2``, ``Rot``, ``CRot``, ``RXX``, ``RYY``, ``RZZ``, ``RZX``, ``IsingXX``, ``IsingYY``, ``IsingZZ``, ``IsingXY``, ``MultiRZ``, ``U1``, ``X1``, ``Y1``, ``Z1``, ``CY``, ``CH``, ``ISWAP``, ``ControlledPhaseShift``; ``CR`` is recorded as ``CU1``.
-    * Arbitrary unitary gate ``unitary``: when it acts on one qubit it is replaced by ``U3``; when it acts on two qubits it is recorded as a 4x4 matrix (its conjugate transpose is used in the backward pass); it is declined when it acts on three or more qubits.
-    * Multi-controlled X gate ``multicontrolledx`` / ``MultiControlledX`` (``control_values`` is supported): with two control qubits it is replaced by a sequence of ``Toffoli`` gates, with three or more control qubits by a ``CU1`` chain.
-    * ``cswap``, ``vqc_ccz``, ``qft``, ``sdg``, ``tdg``, ``p``, ``single_excitation``, ``double_excitation`` and ``Projector`` also run on the tiled path.
-    * Other gates (for example custom gate modules) are declined.
-* **Measurement**: the circuit must end with exactly one measurement, and that measurement must be ``MeasureAll``, ``Probability`` or ``QInfoMeasurement``; the total number of observable outputs must not exceed 16 (``Probability`` has :math:`2^k` outputs on :math:`k` qubits).
-* **Trainable parameters**: the circuit must contain at least one angle that needs a gradient (an input column with ``requires_grad = True``, or a parameterized gate with ``trainable=True``). The initial state must be :math:`|0\cdots 0\rangle`; setting another initial state with ``init_states`` is declined.
-* **Angle layout**: the angle of each gate is either one value shared by the whole batch (shape ``[1, 1]`` or ``[1]``) or one value per sample (shape ``[batch, 1]`` or ``[batch]``). The same per-sample angle column cannot be the parameter of both a half-angle gate (``RX``, ``RY``, ``RZ``, ``CRX``, ``CRY``, ``CRZ``, etc.) and a full-angle gate (``PhaseShift``, ``U1``, ``CR``); for example, the same ``x[:, k:k+1]`` cannot be passed to both ``ry`` and ``phaseshift``.
-* **Simulators that are not accepted**: state vector simulators with noise channels (the density-matrix simulator selects its execution path with ``VQNET_DM_MODE``), and simulators that use qubit reordering (``use_qr``), a tensor network or a custom communicator.
-
-The following example trains a 4-qubit circuit on the CPU under each of the three values of ``VQNET_ADJOINT_MODE``, and compares the gradients with the automatic-differentiation results obtained without ``QuantumLayerAdjoint`` and with the analytic values.
-
-.. code-block::
-
-    import os
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet import tensor
-    from pyvqnet.nn import Module, ModuleList
-    from pyvqnet.optim import SGD
-    from pyvqnet.qnn.vqc import (
-        MeasureAll, QMachine, QuantumLayerAdjoint, RY, RZ, cnot, ry,
-    )
-    from pyvqnet.qnn.vqc.sv.common import tile_pass
-
-    NUM_WIRES = 4
-
-
-    class QModel(Module):
-        """Data-encoding RY(x) + CNOT ring + one trainable RZ and one trainable RY per qubit; measures <Z0>."""
-
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(NUM_WIRES, dtype=pyvqnet.kcomplex64)
-            self.rz = ModuleList([RZ(trainable=True, wires=w, init_params=tensor.QTensor([[0.5]]))
-                                  for w in range(NUM_WIRES)])
-            self.ry = ModuleList([RY(trainable=True, wires=w, init_params=tensor.QTensor([[-0.4]]))
-                                  for w in range(NUM_WIRES)])
-            self.measure = MeasureAll(obs={"Z0": 1})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            for w in range(NUM_WIRES):
-                ry(self.qm, w, x[:, w:w + 1])                 # data-encoding angle: a slice view of the input
-            for w in range(NUM_WIRES):
-                cnot(self.qm, [w, (w + 1) % NUM_WIRES])
-            for w in range(NUM_WIRES):
-                self.rz[w](q_machine=self.qm)
-                self.ry[w](q_machine=self.qm)
-            return self.measure(q_machine=self.qm)
-
-
-    def make_data(batch=8):
-        rng = np.random.RandomState(0)
-        x = rng.uniform(-np.pi, np.pi, size=(batch, NUM_WIRES)).astype(np.float32)
-        target = (np.cos(x[:, 0]) * 0.5).astype(np.float32)
-        return tensor.QTensor(x), tensor.QTensor(target.reshape(batch, 1))
-
-
-    def trainable_grads(model):
-        return np.concatenate([g.params.grad.to_numpy().ravel()
-                               for g in list(model.rz) + list(model.ry)])
-
-
-    def train(mode, steps=30):
-        os.environ["VQNET_ADJOINT_MODE"] = str(mode)
-        tile_pass.TILE_PASS_STATS.reset()
-        model = QModel()
-        layer = QuantumLayerAdjoint(model)
-        layer.train()
-        opt = SGD(layer.parameters(), lr=0.1)
-        x, target = make_data()
-        losses = []
-        for _ in range(steps):
-            opt.zero_grad()
-            y = layer(x)
-            loss = tensor.mean((y - target) ** 2)
-            loss.backward()
-            opt.step()
-            losses.append(float(loss.to_numpy()))
-        print(f"VQNET_ADJOINT_MODE={mode}: loss {losses[0]:.6f} -> {losses[-1]:.6f}, "
-              f"last_execution_impl={layer.last_execution_impl}, "
-              f"tile_forward_calls={tile_pass.TILE_PASS_STATS.forward_calls}, "
-              f"tile_backward_calls={tile_pass.TILE_PASS_STATS.backward_calls}")
-
-
-    def adjoint_grads(mode):
-        os.environ["VQNET_ADJOINT_MODE"] = str(mode)
-        model = QModel()
-        x, _ = make_data()
-        x.requires_grad = True
-        layer = QuantumLayerAdjoint(model)
-        y = layer(x)
-        tensor.sum(y).backward()
-        return y.to_numpy().ravel(), x.grad.to_numpy().copy(), trainable_grads(model)
-
-
-    # 1. Train the same circuit under the three values of VQNET_ADJOINT_MODE
-    for mode in (0, 1, 2):
-        train(mode)
-
-    # 2. Gradient check: automatic differentiation without QuantumLayerAdjoint is the reference
-    model = QModel()
-    x, _ = make_data()
-    x.requires_grad = True
-    y_auto = model(x)
-    tensor.sum(y_auto).backward()
-    ref = (y_auto.to_numpy().ravel(), x.grad.to_numpy().copy(), trainable_grads(model))
-    for mode in (0, 1, 2):
-        y, gx, gt = adjoint_grads(mode)
-        print(f"VQNET_ADJOINT_MODE={mode}: max|dy|={np.abs(y - ref[0]).max():.2e}, "
-              f"max|dx|={np.abs(gx - ref[1]).max():.2e}, "
-              f"max|dtheta|={np.abs(gt - ref[2]).max():.2e}")
-
-
-    # 3. Analytic check: for RY(theta)|0>, <Z> = cos(theta) and the gradient is -sin(theta)
-    class OneQubit(Module):
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(1, dtype=pyvqnet.kcomplex64)
-            self.ry = RY(trainable=True, wires=0, init_params=tensor.QTensor([[0.3]]))
-            self.measure = MeasureAll(obs={"Z0": 1})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            self.ry(q_machine=self.qm)
-            return self.measure(q_machine=self.qm)
-
-
-    os.environ["VQNET_ADJOINT_MODE"] = "2"
-    model = OneQubit()
-    layer = QuantumLayerAdjoint(model)
-    y = layer(tensor.QTensor([[0.0]]))
-    y.backward()
-    print(f"<Z0> = {float(y.to_numpy().ravel()[0]):.7f}, cos(0.3) = {np.cos(0.3):.7f}")
-    print(f"d<Z0>/dtheta = {float(model.ry.params.grad.to_numpy().ravel()[0]):.7f}, "
-          f"-sin(0.3) = {-np.sin(0.3):.7f}")
-
-
-    # VQNET_ADJOINT_MODE=0: loss 0.398472 -> 0.311775, last_execution_impl=None, tile_forward_calls=0, tile_backward_calls=0
-    # VQNET_ADJOINT_MODE=1: loss 0.398471 -> 0.311775, last_execution_impl=cpp, tile_forward_calls=30, tile_backward_calls=30
-    # VQNET_ADJOINT_MODE=2: loss 0.398471 -> 0.311775, last_execution_impl=cpp, tile_forward_calls=30, tile_backward_calls=30
-    # VQNET_ADJOINT_MODE=0: max|dy|=0.00e+00, max|dx|=2.68e-07, max|dtheta|=1.42e-07
-    # VQNET_ADJOINT_MODE=1: max|dy|=1.19e-07, max|dx|=1.79e-07, max|dtheta|=2.38e-07
-    # VQNET_ADJOINT_MODE=2: max|dy|=1.19e-07, max|dx|=1.79e-07, max|dtheta|=2.38e-07
-    # <Z0> = 0.9553365, cos(0.3) = 0.9553365
-    # d<Z0>/dtheta = -0.2955202, -sin(0.3) = -0.2955202
-
-
-The following circuit contains a multi-controlled X gate, ``Toffoli``, ``CRot`` and one-qubit and two-qubit arbitrary unitary gates; in tile-only mode (``VQNET_ADJOINT_MODE=2``) any declined step raises an exception, and the results agree with automatic differentiation.
-
-.. code-block::
-
-    import os
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet import tensor
-    from pyvqnet.nn import Module
-    from pyvqnet.qnn.vqc import (
-        CRot, MeasureAll, QMachine, QuantumLayerAdjoint, RY, cnot, hadamard,
-        multicontrolledx, phaseshift, ry, toffoli, unitary,
-    )
-
-    rng = np.random.default_rng(4)
-    u1 = rng.normal(size=(2, 2)) + 1j * rng.normal(size=(2, 2))
-    U1 = tensor.QTensor(np.linalg.qr(u1)[0].astype(np.complex64))       # one-qubit unitary
-    u2 = rng.normal(size=(4, 4)) + 1j * rng.normal(size=(4, 4))
-    U2 = tensor.QTensor(np.linalg.qr(u2)[0].astype(np.complex64))       # two-qubit unitary
-    x = tensor.QTensor(rng.uniform(-1.0, 1.0, size=(3, 5)).astype(np.float32))
-
-
-    class QModel(Module):
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(5, dtype=pyvqnet.kcomplex64)
-            self.theta = RY(trainable=True, wires=4, init_params=tensor.QTensor([[0.6]]))
-            self.measure = MeasureAll(obs={"Z0": 1.0, "Z1": 0.5})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            ry(self.qm, 4, x[:, 0:1])
-            self.theta(q_machine=self.qm)                       # trainable Parameter
-            cnot(self.qm, [4, 3])
-            hadamard(self.qm, 2)
-            cnot(self.qm, [2, 1])
-            multicontrolledx(self.qm, [3, 2, 1, 0], control_values=[1, 0, 1])
-            toffoli(self.qm, [0, 1, 2])
-            CRot(wires=[2, 3], trainable=False)(params=x[:, 1:4], q_machine=self.qm)
-            phaseshift(self.qm, 0, x[:, 4:5])                   # the full-angle gate uses a separate input column
-            unitary(self.qm, [1], U1)
-            unitary(self.qm, [1, 2], U2, use_dagger=True)
-            return self.measure(q_machine=self.qm)
-
-
-    def run(model):
-        x_in = tensor.QTensor(x.to_numpy().copy())
-        x_in.requires_grad = True
-        y = model(x_in)
-        tensor.sum(y).backward()
-        theta = model.vqc_module.theta if hasattr(model, "vqc_module") else model.theta
-        return y.to_numpy().ravel(), x_in.grad.to_numpy().ravel(), theta.params.grad.to_numpy().ravel()
-
-
-    # Reference: automatic differentiation without QuantumLayerAdjoint
-    ref_y, ref_dx, ref_dtheta = run(QModel())
-
-    os.environ["VQNET_ADJOINT_MODE"] = "2"          # tile only: any declined step raises an exception
-    layer = QuantumLayerAdjoint(QModel())
-    y, dx, dtheta = run(layer)
-    print("last_execution_impl:", layer.last_execution_impl)
-    print("y =", np.round(y, 6))
-    print("max|dy| =", float(np.abs(y - ref_y).max()))
-    print("max|dx.grad| =", float(np.abs(dx - ref_dx).max()))
-    print("max|dtheta.grad| =", float(np.abs(dtheta - ref_dtheta).max()))
-
-
-    # last_execution_impl: cpp
-    # y = [1.425533 1.401409 1.419964]
-    # max|dy| = 4.76837158203125e-07
-    # max|dx.grad| = 2.551823854446411e-07
-    # max|dtheta.grad| = 1.471489667892456e-07
-
-
-VQNET_ADJOINT_MODE
----------------------------------------------------------------
-
-The environment variable ``VQNET_ADJOINT_MODE`` selects the adjoint execution path used by ``QuantumLayerAdjoint``. It is read on every forward pass, so ``os.environ`` can be modified between two forward passes.
-
-* ``0``: only the gate-by-gate (per-op) adjoint path is used; the tiled path is switched off.
-* ``1`` (the default when the variable is unset or an empty string): the tiled path is used first; when the tiled path declines a step, the step falls back to the per-op path, and neither the forward result nor the gradients are affected.
-* ``2``: only the tiled path is used; when the forward or backward pass is declined, a ``RuntimeError`` is raised whose message starts with ``VQNET_ADJOINT_MODE=2 but`` and contains the reason for the decline.
-* Any other value: a ``ValueError`` is raised on the first forward pass.
-
-In the default mode, the tiled path declines the step and falls back to the per-op path in the following situations: a gate outside the gate table of the tiled path (for example a custom gate module, or a ``unitary`` acting on three or more qubits), more than 16 observable outputs, no angle in the circuit that needs a gradient, an initial state other than :math:`|0\cdots 0\rangle`, an angle layout that cannot be expressed, and a state vector simulator that carries noise channels. When the circuit contains a barrier gate, only the backward pass falls back to the per-op path. To see why a circuit does not take the tiled path, set ``VQNET_ADJOINT_MODE=2`` temporarily and read the exception message.
-
-The density-matrix simulator does not read this variable; its execution path is selected by ``VQNET_DM_MODE``.
-
-.. code-block::
-
-    import os
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet import tensor
-    from pyvqnet.nn import Module
-    from pyvqnet.qnn.vqc import (
-        CNOT, MeasureAll, QMachine, QuantumLayerAdjoint, RY, unitary,
-    )
-    from pyvqnet.qnn.vqc.sv.common import tile_pass
-
-
-    class QModel(Module):
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(3, dtype=pyvqnet.kcomplex64)
-            self.measure = MeasureAll(obs={"Z0": 1})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            RY(trainable=False, wires=2)(params=x[:, [0]], q_machine=self.qm)
-            CNOT(wires=[2, 1])(q_machine=self.qm)
-            RY(trainable=False, wires=0)(params=x[:, [1]], q_machine=self.qm)
-            return self.measure(q_machine=self.qm)
-
-
-    def run(model, mode):
-        os.environ["VQNET_ADJOINT_MODE"] = str(mode)      # the environment variable is read on every forward pass
-        tile_pass.TILE_PASS_STATS.reset()
-        x = tensor.QTensor([[0.3, -0.2], [0.5, 0.1]])
-        x.requires_grad = True
-        layer = QuantumLayerAdjoint(model)
-        y = layer(x)
-        y.backward()
-        print(f"VQNET_ADJOINT_MODE={mode}: y={np.round(y.to_numpy().ravel(), 6)}, "
-              f"x.grad[:, 1]={np.round(x.grad.to_numpy()[:, 1], 6)}, "
-              f"last_execution_impl={layer.last_execution_impl}, "
-              f"tile_forward_calls={tile_pass.TILE_PASS_STATS.forward_calls}")
-
-
-    for mode in (0, 1, 2):
-        run(QModel(), mode)
-
-    # An invalid value raises ValueError on the first forward pass
-    try:
-        run(QModel(), 3)
-    except ValueError as e:
-        print(f"ValueError: {e}")
-
-
-    # A circuit the tiled path declines: a three-qubit arbitrary unitary gate
-    class ThreeWireUnitary(Module):
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(3, dtype=pyvqnet.kcomplex64)
-            self.mat = tensor.QTensor(np.eye(8, dtype=np.complex64) * 0.5)
-            self.measure = MeasureAll(obs={"Z0": 1})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            RY(trainable=False, wires=2)(params=x[:, [0]], q_machine=self.qm)
-            CNOT(wires=[2, 1])(q_machine=self.qm)
-            unitary(self.qm, [0, 1, 2], self.mat)
-            RY(trainable=False, wires=0)(params=x[:, [1]], q_machine=self.qm)
-            return self.measure(q_machine=self.qm)
-
-
-    print("--- the tile path declines this step ---")
-    run(ThreeWireUnitary(), 1)     # falls back to the per-op adjoint path; the result is still correct
-    try:
-        run(ThreeWireUnitary(), 2)  # tile-only mode: raises an exception that gives the reason
-    except RuntimeError as e:
-        print(f"RuntimeError: {e}")
-
-
-    # VQNET_ADJOINT_MODE=0: y=[0.980067 0.995004], x.grad[:, 1]=[ 0.198669 -0.099833], last_execution_impl=None, tile_forward_calls=0
-    # VQNET_ADJOINT_MODE=1: y=[0.980067 0.995004], x.grad[:, 1]=[ 0.198669 -0.099833], last_execution_impl=cpp, tile_forward_calls=1
-    # VQNET_ADJOINT_MODE=2: y=[0.980067 0.995004], x.grad[:, 1]=[ 0.198669 -0.099833], last_execution_impl=cpp, tile_forward_calls=1
-    # ValueError: VQNET_ADJOINT_MODE must be 0 (per-op only), 1 (tile with fallback) or 2 (tile only), got '3'
-        # --- the tile path declines this step ---
-    # VQNET_ADJOINT_MODE=1: y=[0.245017 0.248751], x.grad[:, 1]=[ 0.049667 -0.024958], last_execution_impl=None, tile_forward_calls=0
-    # RuntimeError: VQNET_ADJOINT_MODE=2 but the tile forward declined: the gate plan cannot be compiled for the tile bytecode (gate 2 'unitary' is outside the table)
-
-
-Recording and Replay of Tile Plans
----------------------------------------------------------------
-
-The first time the tiled path runs a circuit, it needs one recording pass: the user's ``forward`` is run once in a record-only fashion, without executing the gates, which yields the gate sequence, the angles and the measurement; the windows are then planned and compiled (``TILE_PASS_STATS.plan_calls`` is incremented). The training steps that follow replay the recorded plan directly, without running ``forward`` again, when the following conditions hold:
-
-* The batch size, data type, device, shape, strides and ``requires_grad`` of the layer input ``x`` are the same as at record time, and ``forward`` receives only the single argument ``x``.
-* The angle of every gate is a slice view of the layer input ``x`` (``x[:, k:k+1]`` or ``x[:, k]``, passed through the function form of the gate interface, for example ``ry(q_machine, wires, params)``), or a ``Parameter`` of the module (a parameterized gate with ``trainable=True``).
-* ``save_ir=True`` is not set, no random numbers are consumed during the forward pass, and ``VQNET_TILE_PLAN_CACHE`` is not ``0``.
-
-When the replay conditions are not met, the circuit is recorded again on every step. If the circuit structure (the layout of gates, qubits and angle slots), the batch size, the precision and the device are all unchanged, the window plan itself is still a cache hit (``plan_calls`` is 0 and ``plan_hits`` is incremented), and only the recording pass is repeated. Each simulator caches at most 8 plans, and the process-level cache of window plans holds at most 64 entries. The following ways of writing the circuit make every step record the circuit again (the results are not affected):
-
-* The angle is written as ``x[:, [k]]``: list indexing yields a copy, not a slice view of the input.
-* The angle is passed through the ``params`` argument of a gate module, for example ``RY(trainable=False, wires=0)(params=x[:, 0:1], q_machine=qm)``.
-* The angle is computed from the input, for example ``x[:, 0:1] * 0.5``.
-* The angle is a constant, for example ``ry(qm, 0, 0.4)``, including the constant angle :math:`\pi/2` introduced when ``U2`` is replaced. In this case a warning is also printed once by default, with the text ``the tile plan cache cannot replay this layer: an angle view is computed outside the layer input and the Parameters, so every step records the circuit again. ...``.
-
-After the batch size changes, after ``QuantumLayerAdjoint.invalidate_execution_plans()`` is called, or when ``VQNET_TILE_PLAN_CACHE=0`` is set, the plan is recorded and planned again. The following example shows when recording, replay and re-recording happen.
-
-.. code-block::
-
-    import os
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet import tensor
-    from pyvqnet.nn import Module, ModuleList
-    from pyvqnet.qnn.vqc import (
-        CNOT, MeasureAll, QMachine, QuantumLayerAdjoint, RY, cnot, ry,
-    )
-    from pyvqnet.qnn.vqc.sv.common import tile_pass
-    from pyvqnet.qnn.vqc.sv.common.tile_window_plan import window_plan_cache_info
-
-    NUM_WIRES = 4
-
-
-    class QModel(Module):
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(NUM_WIRES, dtype=pyvqnet.kcomplex64)
-            self.rot = ModuleList([RY(trainable=True, wires=w, init_params=tensor.QTensor([[0.5]]))
-                                   for w in range(NUM_WIRES)])
-            self.measure = MeasureAll(obs={"Z0": 1})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            for wire in range(NUM_WIRES):
-                # input angle: a slice view of the input tensor; the tiled path replays the recorded plan through it
-                ry(self.qm, wire, x[:, wire:wire + 1])
-            for wire in range(NUM_WIRES - 1):
-                cnot(self.qm, [wire, wire + 1])
-            for wire in range(NUM_WIRES):
-                self.rot[wire](q_machine=self.qm)     # trainable parameter: a module Parameter
-            return self.measure(q_machine=self.qm)
-
-
-    def step(layer, batch, seed):
-        stats = tile_pass.TILE_PASS_STATS
-        stats.reset()
-        x = tensor.QTensor(np.random.RandomState(seed).randn(batch, NUM_WIRES).astype(np.float32))
-        x.requires_grad = True
-        y = layer(x)
-        print(f"batch={batch}: y.shape={tuple(y.shape)}, "
-              f"last_execution_impl={layer.last_execution_impl}, "
-              f"last_execution_mode={layer.qm.last_execution_mode}")
-        y.backward()
-        print(f"           plan_calls={stats.plan_calls}, plan_hits={stats.plan_hits}, "
-              f"forward_calls={stats.forward_calls}, backward_calls={stats.backward_calls}, "
-              f"decline_reason={stats.decline_reason!r}")
-
-
-    os.environ["VQNET_ADJOINT_MODE"] = "2"
-    layer = QuantumLayerAdjoint(QModel())
-    print("before any forward: last_execution_impl =", layer.last_execution_impl)
-    for batch, seed in ((4, 0), (4, 1), (4, 2), (8, 3), (4, 4)):
-        step(layer, batch, seed)
-    print("window plan cache:", window_plan_cache_info())
-
-    layer.invalidate_execution_plans()
-    step(layer, 4, 5)
-
-
-    # before any forward: last_execution_impl = None
-    # batch=4: y.shape=(4, 1), last_execution_impl=cpp, last_execution_mode=tile
-    #            plan_calls=1, plan_hits=0, forward_calls=1, backward_calls=1, decline_reason=''
-    # batch=4: y.shape=(4, 1), last_execution_impl=cpp, last_execution_mode=tile
-    #            plan_calls=0, plan_hits=0, forward_calls=1, backward_calls=1, decline_reason=''
-    # batch=4: y.shape=(4, 1), last_execution_impl=cpp, last_execution_mode=tile
-    #            plan_calls=0, plan_hits=0, forward_calls=1, backward_calls=1, decline_reason=''
-    # batch=8: y.shape=(8, 1), last_execution_impl=cpp, last_execution_mode=tile
-    #            plan_calls=1, plan_hits=0, forward_calls=1, backward_calls=1, decline_reason=''
-    # batch=4: y.shape=(4, 1), last_execution_impl=cpp, last_execution_mode=tile
-    #            plan_calls=0, plan_hits=1, forward_calls=1, backward_calls=1, decline_reason=''
-    # window plan cache: {'size': 1, 'hits': 1, 'misses': 1, 'evictions': 0, 'max_size': 64}
-    # batch=4: y.shape=(4, 1), last_execution_impl=cpp, last_execution_mode=tile
-    #            plan_calls=1, plan_hits=0, forward_calls=1, backward_calls=1, decline_reason=''
-
-
-VQNET_ADJOINT_ASSUME_LITERAL_ANGLES and VQNET_TILE_PLAN_CACHE
----------------------------------------------------------------
-
-``VQNET_ADJOINT_ASSUME_LITERAL_ANGLES``: setting it to ``1`` is a declaration by the user that every angle which belongs neither to the layer input nor to a ``Parameter`` is a constant that does not change (a literal); for the density-matrix simulator it also declares that the parameters of the noise channels in the circuit (``p``, ``gamma``) stay the same on every step. With this setting, circuits that contain constant angles (including ``U2``) can also replay their plan. By default (unset), such angles cannot be distinguished from angles computed from the input; the tiled path prints a warning once and makes every step record the circuit again. Angles that are computed from the input and carry a gradient (for example ``x[:, k:k+1] * 0.5``) cannot be replayed even when this variable is set.
-
-``VQNET_TILE_PLAN_CACHE``: setting it to ``"0"`` switches the plan cache off, so that every step records the circuit again and plans the windows again; any other value (the default) switches the cache on.
-
-.. code-block::
-
-    import os
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet import tensor
-    from pyvqnet.nn import Module
-    from pyvqnet.qnn.vqc import MeasureAll, QMachine, QuantumLayerAdjoint, cnot, phaseshift, ry
-    from pyvqnet.qnn.vqc.sv.common import tile_pass
-    from pyvqnet.qnn.vqc.sv.common.tile_window_plan import clear_window_plan_cache, plan_cache_enabled
-
-
-    class QModel(Module):
-        """One angle is a slice of the input, the other is a constant literal."""
-
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(3, dtype=pyvqnet.kcomplex64)
-            self.measure = MeasureAll(obs={"Z0": 1})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            ry(self.qm, 2, x[:, 0:1])
-            cnot(self.qm, [2, 1])
-            phaseshift(self.qm, 1, 0.3)          # neither a slice of the input nor a Parameter
-            ry(self.qm, 0, x[:, 1:2])
-            return self.measure(q_machine=self.qm)
-
-
-    def three_steps(label):
-        clear_window_plan_cache()
-        layer = QuantumLayerAdjoint(QModel())
-        trace = []
-        for step in range(3):
-            tile_pass.TILE_PASS_STATS.reset()
-            x = tensor.QTensor([[0.4, -0.2], [0.1, 0.5]])
-            x.requires_grad = True
-            y = layer(x)
-            y.backward()
-            stats = tile_pass.TILE_PASS_STATS
-            trace.append((stats.plan_calls, stats.plan_hits))
-        print(f"{label}: plan_cache_enabled={plan_cache_enabled()}, "
-              f"(plan_calls, plan_hits) per step = {trace}")
-
-
-    os.environ["VQNET_ADJOINT_MODE"] = "2"
-    os.environ.pop("VQNET_ADJOINT_ASSUME_LITERAL_ANGLES", None)
-    os.environ.pop("VQNET_TILE_PLAN_CACHE", None)
-    three_steps("default switches")
-
-    os.environ["VQNET_ADJOINT_ASSUME_LITERAL_ANGLES"] = "1"
-    three_steps("VQNET_ADJOINT_ASSUME_LITERAL_ANGLES=1")
-    os.environ.pop("VQNET_ADJOINT_ASSUME_LITERAL_ANGLES")
-
-    os.environ["VQNET_TILE_PLAN_CACHE"] = "0"
-    three_steps("VQNET_TILE_PLAN_CACHE=0")
-
-
-    # default switches: plan_cache_enabled=True, (plan_calls, plan_hits) per step = [(1, 0), (0, 1), (0, 1)]
-    # VQNET_ADJOINT_ASSUME_LITERAL_ANGLES=1: plan_cache_enabled=True, (plan_calls, plan_hits) per step = [(1, 0), (0, 0), (0, 0)]
-    # VQNET_TILE_PLAN_CACHE=0: plan_cache_enabled=False, (plan_calls, plan_hits) per step = [(1, 0), (1, 0), (1, 0)]
-
-
-Inspecting the Tiled Adjoint Path
----------------------------------------------------------------
-
-The following attributes of ``QuantumLayerAdjoint`` and ``QMachine`` describe the most recent tiled execution:
-
-* ``QuantumLayerAdjoint.last_execution_impl`` and ``qm.last_execution_impl``: ``"cpp"`` after the tile executor has driven the forward pass; the initial value is ``None``, and it stays ``None`` when the forward pass is run by the Python per-op path.
-* ``qm.last_execution_mode``: ``"tile"`` after a tiled forward pass. This attribute does not exist until the tiled path has run once.
-
-These two attributes record the most recent tiled forward pass; later per-op forward passes do not clear them. To tell whether a given step took the tiled path, go by how much ``forward_calls`` and ``backward_calls`` have increased after ``TILE_PASS_STATS.reset()``.
-
-.. py:data:: pyvqnet.qnn.vqc.sv.common.tile_pass.TILE_PASS_STATS
-
-    Run counters of the tiled path (shared within the process); ``reset()`` zeroes every counter and sets ``decline_reason`` to the empty string.
-
-    * ``forward_calls`` / ``backward_calls``: number of runs of the tiled forward / backward kernel.
-    * ``plan_calls`` / ``plan_hits``: number of times a window plan was planned / number of cache hits.
-    * ``encode_calls``: number of times the plan bytecode was encoded.
-    * ``combine_calls`` / ``flat_calls``: number of calls of the gradient-combining kernels.
-    * ``decline_reason``: reason of the most recent sub-step that was not taken; the empty string when there was no such sub-step.
-
-    .. note::
-
-        A forward pass on the tiled path does not guarantee that the backward pass also takes the tiled path: when the circuit contains a barrier gate, the backward pass falls back to the per-op path and ``backward_calls`` does not increase. ``decline_reason`` can also be non-empty while the tiled path is running normally, because it records why an optional sub-step was not taken; the reason why a whole step is declined is given in the ``RuntimeError`` message of tile-only mode (``VQNET_ADJOINT_MODE=2``).
-
-.. py:function:: pyvqnet.qnn.vqc.sv.common.tile_window_plan.window_plan_cache_info()
-
-    Return the statistics of the window plan cache: ``{"size", "hits", "misses", "evictions", "max_size"}``.
-
-.. py:function:: pyvqnet.qnn.vqc.sv.common.tile_window_plan.clear_window_plan_cache()
-
-    Clear the window plan cache and reset its hit/miss counters to zero.
 
 
 op_history_to_list
@@ -6567,199 +5954,6 @@ QNG
 
 .. _precompile_execution:
 
-Precompiled Execution
----------------------------------------------------------------
-
-On the native backend (``pyvqnet`` or ``pyvqnet-ad``), a ``pyvqnet.qnn.vqc.QMachine`` whose state vector is on a CUDA device automatically records the gates of a forward pass instead of executing them one by one: ``reset_states`` opens a recording, and the ``MeasureAll`` at the end of the circuit triggers the execution. The recorded gate sequence is first processed by the C++ fusion pass and then handed to the fused executor, which runs it in a single call; this is reported as ``"cxx"``. When a gate or the measurement cannot be handed to the fused executor, the recorded gates are replayed through the per-op interface in recording order; this is reported as ``"replay"``. A circuit for which no recording was opened is executed gate by gate and reported as ``"eager"``. Precompilation does not have to be switched on by the user: simulators that meet the conditions use it automatically, and the results and gradients are the same as with per-op execution.
-
-.. note::
-
-    The ``"cxx"`` path requires all of the following at the same time:
-
-    * The state vector of the simulator is on a CUDA device. A state vector on the CPU is always ``"eager"``.
-    * The circuit is in the ordinary execution phase: ``set_just_defined(True)`` or ``set_save_op_history_flag(True)`` has not been called, there is no ``save_ir=True``, qubit reordering (``use_qr``), tensor network or custom communicator, and ``set_enable_decompose(True)`` is not switched on. The per-op forward pass of ``QuantumLayerAdjoint`` does not use the fused executor.
-    * The circuit ends with a ``MeasureAll`` whose ``obs`` is a dictionary or a list of Pauli terms with constant coefficients, and which contains no term made up of ``I`` only. The operator-class form ``MeasureAll(obs=PauliZ)`` cannot be handed to the fused executor.
-    * All recorded gates are in the gate table of the fused executor.
-
-    When either of the last two conditions is not met, the circuit runs as ``"replay"``. Reading the state vector before the measurement (for example accessing ``qm.states``) also ends the recording, and the gates are then executed one by one.
-
-**Gate table**: the fused executor directly runs ``RX``, ``RY``, ``RZ``, ``CRX``, ``CRY``, ``CRZ``, ``CNOT``, ``Hadamard``, ``PauliX``, ``PauliY``, ``PauliZ``, ``SWAP`` and a ``unitary`` acting on one qubit. Other gates (for example ``PhaseShift``, ``U3``, ``S``, ``T``, ``Toffoli``, a ``unitary`` acting on two qubits) make the whole circuit run as ``"replay"``.
-
-**Fusion rules**: the ``"cxx"`` path applies, in this order, ``cancel_inverses`` (cancels adjacent pairs of self-inverse gates: ``H``, ``X``, ``Y``, ``Z``, ``CNOT``, ``CZ``, ``SWAP``), ``merge_rotations`` (merges adjacent rotation gates of the same type) and ``promote_fixed_rotations`` (folds an adjacent fixed Pauli gate into a rotation gate about the same axis, for example ``X`` into ``RX``, up to a global phase). The ``"replay"`` path additionally uses ``fuse_disjoint_layers`` to group disjoint gates into fused kernels. The grouping rule is skipped when more than 256 gates were recorded. The fused plan is cached by the recorded circuit structure (at most 64 entries), and the next forward pass with the same structure reuses it directly.
-
-**Switching precompilation off**: keep the state vector on the CPU; or call ``qm.set_save_op_history_flag(True)`` before calling ``reset_states``; or set the module switch ``pyvqnet.qnn.vqc.sv.common.cxx_runner.CXX_RUNNER_AVAILABLE = False``.
-
-**Switching the execution mode**: switching to another execution mode after ``reset_states`` has opened a recording (for example ``set_just_defined(True)``, ``set_save_op_history_flag(True)``, or entering the adjoint forward pass of ``QuantumLayerAdjoint``) discards that recording, and the next gate call raises ``RuntimeError: cxx_runner: a recording was open when another execution mode started ...``. Call ``reset_states`` inside these modes. In addition, an installed noise policy cannot be applied to the circuit recorded by the fused executor: ``pyvqnet.qnn.vqc.common.noise_policy.validate_execution_config`` raises a ``RuntimeError`` at the entry of a gate or a measurement.
-
-.. py:function:: pyvqnet.qnn.vqc.sv.common.cxx_runner.last_execution(q_machine)
-
-    Return the execution path taken by the last circuit the simulator finished running: ``"cxx"``, ``"replay"`` or ``"eager"``.
-
-    :param q_machine: A ``QMachine`` instance.
-    :return: A string.
-
-.. py:function:: pyvqnet.qnn.vqc.sv.common.cxx_runner.fused_plan_cache_stats()
-
-    Return the counters of the fused plan cache: ``{"hits", "misses", "uncacheable", "evictions", "size", "max_size"}``.
-
-.. py:function:: pyvqnet.qnn.vqc.sv.common.cxx_runner.reset_fused_plan_cache()
-
-    Clear the fused plan cache and reset its counters to zero.
-
-The following example has to run on a GPU: the same circuit gives identical results and gradients with the fused executor switched off and on, and a circuit that contains ``CZ`` runs as ``"replay"``.
-
-.. code-block::
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet import DEV_GPU_0
-    from pyvqnet.nn import Module
-    from pyvqnet.qnn.vqc import CNOT, CZ, MeasureAll, QMachine, RX, RY, RZ
-    from pyvqnet.qnn.vqc.sv.common import cxx_runner
-    from pyvqnet.tensor import QTensor, tensor
-
-
-    class Circuit(Module):
-        """RY / RX layers + CNOT + one RZ; measures two output columns."""
-
-        def __init__(self, with_cz=False):
-            super().__init__()
-            self.qm = QMachine(3, dtype=pyvqnet.kcomplex64)
-            self.ry0 = RY(trainable=True, wires=0, init_params=tensor.QTensor([[0.4]]))
-            self.rx1 = RX(trainable=True, wires=1, init_params=tensor.QTensor([[1.1]]))
-            self.rz2 = RZ(trainable=True, wires=2, init_params=tensor.QTensor([[0.9]]))
-            self.with_cz = with_cz
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            self.ry0(q_machine=self.qm)
-            self.rx1(q_machine=self.qm)
-            CNOT(wires=[0, 1])(q_machine=self.qm)
-            if self.with_cz:
-                CZ(wires=[1, 2])(q_machine=self.qm)       # CZ is not in the gate table of the fused executor
-            self.rz2(q_machine=self.qm)
-            return MeasureAll(obs={"Z0": 1.0, "Z1": 0.5})(q_machine=self.qm)
-
-
-    def run(model, x_data, device):
-        x = QTensor(x_data, requires_grad=True, device=device)
-        y = model(x)
-        y_data = y.to_numpy().ravel().copy()
-        tensor.sum(y).backward()
-        grads = {name: p.grad.to_numpy().ravel().copy() for name, p in model.named_parameters()}
-        return y_data, grads
-
-
-    x_data = np.array([[0.3, 0.1], [0.5, 0.2]], np.float32)
-
-    cpu = Circuit()
-    run(cpu, x_data, pyvqnet.DEV_CPU)
-    print("CPU         :", cxx_runner.last_execution(cpu.qm))
-
-    eager = Circuit().toGPU(DEV_GPU_0)
-    cxx = Circuit().toGPU(DEV_GPU_0)
-    cxx_runner.CXX_RUNNER_AVAILABLE = False            # switch the fused executor off: gate-by-gate execution
-    y_eager, g_eager = run(eager, x_data, DEV_GPU_0)
-    print("GPU, off    :", cxx_runner.last_execution(eager.qm))
-    cxx_runner.CXX_RUNNER_AVAILABLE = True             # default: on
-    y_cxx, g_cxx = run(cxx, x_data, DEV_GPU_0)
-    print("GPU, on     :", cxx_runner.last_execution(cxx.qm))
-    run(cxx, x_data, DEV_GPU_0)                        # run the same structure again: hits the fused plan cache
-    print("fused plan cache:", cxx_runner.fused_plan_cache_stats())
-    print("max|dy| =", float(np.abs(y_cxx - y_eager).max()))
-    for name in g_cxx:
-        print(f"max|d{name}| =", float(np.abs(g_cxx[name] - g_eager[name]).max()))
-
-    refused = Circuit(with_cz=True).toGPU(DEV_GPU_0)
-    y_refused, _ = run(refused, x_data, DEV_GPU_0)
-    print("GPU, with CZ:", cxx_runner.last_execution(refused.qm))
-    print("max|dy| =", float(np.abs(y_refused - y_eager).max()))
-
-
-    # CPU         : eager
-    # GPU, off    : eager
-    # GPU, on     : cxx
-    # fused plan cache: {'hits': 1, 'misses': 1, 'uncacheable': 0, 'evictions': 0, 'size': 1, 'max_size': 64}
-    # max|dy| = 0.0
-    # max|dry0.params| = 0.0
-    # max|drx1.params| = 0.0
-    # max|drz2.params| = 0.0
-    # GPU, with CZ: replay
-    # max|dy| = 0.0
-
-
-PrecompileNotSupported
----------------------------------------------------------------
-
-.. py:class:: pyvqnet.qnn.vqc.PrecompileNotSupported
-
-    A subclass of ``RuntimeError``. The tensor-network modules ``pyvqnet.qnn.vqc.tn.native.TNQModule`` and ``pyvqnet.qnn.vqc.tn.torch.TNQModule`` record the circuit first and then compile it on the first call (``use_jit=True``). This exception is raised when the circuit cannot be recorded; there is no fallback to per-op execution, and every call attempts the recording again and raises again.
-
-    Cases that cannot be recorded:
-
-    * The gate parameter is not a registered ``Parameter`` (a ``trainable=True`` gate or a ``Parameter`` assigned as a module attribute), an input column passed directly (``x[k]``) or a constant. Angles computed from the module input (``x * x``, scaled or reassembled features) cannot be recorded.
-    * An interface whose internal angles are computed from the input, such as ``VQC_IQPEmbedding``, is used.
-    * The JIT compilation fails and the retry with JIT switched off fails as well; the message starts with ``TN JIT recording failed``.
-
-    When this exception is raised, the circuit can be executed gate by gate on a ``TNQMachine`` without JIT, or the computed angles can be passed to ``TNQModule`` as additional input columns.
-
-    Example::
-
-        # When no GPU is available, set JAX_PLATFORMS=cpu to avoid the error messages printed by the CUDA plugin of jax
-
-        import numpy as np
-        import pyvqnet
-        pyvqnet.backends.set_backend("pyvqnet")
-        from pyvqnet.qnn.vqc import PrecompileNotSupported
-        from pyvqnet.tensor import QTensor
-        from pyvqnet.qnn.vqc.tn.native import Probability, RX, TNQMachine, TNQModule, VQC_IQPEmbedding
-
-
-        class Recordable(TNQModule):
-            """The angles are a direct input column (x[0]) and a module Parameter: can be recorded and compiled."""
-
-            def __init__(self):
-                super().__init__()
-                self.device = TNQMachine(2, dtype=pyvqnet.kcomplex64)
-                self.g = RX(True, init_params=0.3, wires=0)      # a trainable gate registered as a module attribute
-                self.measure = Probability(wires=[0])
-
-            def forward(self, x, *args, **kwargs):
-                self.device.reset_states(x.shape[0])
-                RX(trainable=False, wires=1)(params=x[0], q_machine=self.device)
-                self.g(q_machine=self.device)
-                return self.measure(q_machine=self.device)
-
-
-        class NotRecordable(TNQModule):
-            """The two-qubit gate angles of VQC_IQPEmbedding are computed from the input: cannot be recorded."""
-
-            def __init__(self):
-                super().__init__()
-                self.device = TNQMachine(3, dtype=pyvqnet.kcomplex64)
-                self.measure = Probability(wires=[0, 2])
-
-            def forward(self, x, *args, **kwargs):
-                self.device.reset_states(x.shape[0])
-                VQC_IQPEmbedding(x, q_machine=self.device)
-                return self.measure(q_machine=self.device)
-
-
-        module = Recordable()
-        x = QTensor(np.array([[0.4, 0.5]], np.float32), requires_grad=True)
-        y = module(x)
-        print("compiled:", module._jit_compiled, "use_jit:", module.use_jit, "y:", np.round(y.to_numpy(), 6))
-
-        try:
-            NotRecordable()(QTensor(np.array([[0.4, 0.5, 0.6]], np.float32), requires_grad=True))
-        except PrecompileNotSupported as e:
-            print(f"PrecompileNotSupported: {e}")
-
-
-        # compiled: True use_jit: True y: [[0.977668 0.022332]]
-        # PrecompileNotSupported: TN interface 'VQC_IQPEmbedding' requires eager execution: its gate angles are computed from the module input (input-derived arithmetic), which the JIT recorder cannot replay. A TNQModule records its circuit before running it, and this interface cannot be recorded: keep it on a bare TNQMachine (eager per-gate execution), or hand the gate angles over as input columns, module parameters or plain constants.
-
-
 QNSPSAOptimizer
 ---------------------------------------------------------------
 
@@ -6940,7 +6134,8 @@ Trainability Diagnostics
 
     ``summarize_trainability`` uses these four thresholds to label the risk: the label is ``"high"`` when the least-squares slope of ``log(mean gradient variance)`` against ``log(number of qubits)`` does not exceed ``RISK_SLOPE_HIGH`` or the mean gradient variance is below ``RISK_VARIANCE_HIGH``; it is ``"medium"`` when the slope does not exceed ``RISK_SLOPE_MEDIUM`` or the mean gradient variance is below ``RISK_VARIANCE_MEDIUM``; otherwise it is ``"low"``.
 
-.. py:class:: pyvqnet.qnn.vqc.diagnostics.TrainabilityConfig(ansatz, n_qubits, depth, noise, strength, trajectories, seeds, dtype=pyvqnet.kcomplex64, device=pyvqnet.DEV_CPU, state_storage=None)
+
+.. py:class:: pyvqnet.qnn.vqc.diagnostics.TrainabilityConfig(ansatz, n_qubits, depth, noise, strength, trajectories, seeds, dtype=pyvqnet.kcomplex64, device=pyvqnet.DEV_CPU)
 
     One configuration point of the scan matrix (an immutable dataclass). The seeds determine both the values of the parameter initialization and the random sequences of the noise.
 
@@ -6953,7 +6148,6 @@ Trainability Diagnostics
     :param seeds: Tuple of random seeds; must not be empty.
     :param dtype: ``pyvqnet.kcomplex64`` or ``pyvqnet.kcomplex128``. Default: ``pyvqnet.kcomplex64``.
     :param device: Device to run on. Default: ``pyvqnet.DEV_CPU``.
-    :param state_storage: Storage type of the state vector; ``pyvqnet.kcomplex32`` can be used. Default: ``None``.
     :return: A configuration object. A ``ValueError`` is raised when a value is not valid.
 
 .. py:function:: pyvqnet.qnn.vqc.diagnostics.quick_trainability_config(ansatz, seeds=(0, 1, 2))
@@ -6979,7 +6173,6 @@ Trainability Diagnostics
     :param configs: An iterable of ``TrainabilityConfig``; must not be empty.
     :param samples_per_seed: Number of gradient coefficients per seed; rounded up to whole parameter points. Default: 1.
     :param bootstrap_replicates: Number of bootstrap resamples used to compute the relative standard error (``rse``) of the variance. Default: 200.
-    :return: A list of dictionaries, one for each (configuration, seed). The keys of a dictionary are ``ansatz``, ``n_qubits``, ``depth``, ``noise``, ``strength``, ``trajectories``, ``seed``, ``n_parameters``, ``n_points``, ``n_coefficients``, ``samples_per_seed``, ``grad_variance``, ``grad_variance_mean_marginal``, ``grad_kurtosis_excess``, ``effective_n``, ``rse`` and ``mean_gradient``; when the configuration sets ``state_storage``, it also has ``state_storage``.
 
 .. py:function:: pyvqnet.qnn.vqc.diagnostics.summarize_trainability(rows)
 
@@ -7050,7 +6243,6 @@ Trainability Diagnostics
 
 
     # ('hardware_efficient', 'strongly_entangling')
-    # TrainabilityConfig(ansatz='hardware_efficient', n_qubits=4, depth=1, noise=None, strength=0.0, trajectories=32, seeds=(0, 1), dtype=complex64, device=device(type='cpu'), state_storage=None)
     # 8 ['ansatz', 'depth', 'effective_n', 'grad_kurtosis_excess', 'grad_variance', 'grad_variance_mean_marginal', 'mean_gradient', 'n_coefficients', 'n_parameters', 'n_points', 'n_qubits', 'noise', 'rse', 'samples_per_seed', 'seed', 'strength', 'trajectories']
     # hardware_efficient 4 0.0168729 medium -2.171
     # hardware_efficient 6 0.00699567 medium -2.171
@@ -7061,7 +6253,6 @@ Trainability Diagnostics
     # seed_precision : Treat the seed mean as resolved to +/-368.8% on average; add seeds or --samples-per-seed before comparing sub-10% differences.
     # risk_summary : 0 of 4 measured configurations are high risk; the smallest gradient variance is 0.003771 at strongly_entangling n=6 depth=1 noise=none trajectories=32.
     # (4, 1)
-    # TrainabilityConfig(ansatz='hardware_efficient', n_qubits=4, depth=2, noise='depolarizing', strength=0.05, trajectories=128, seeds=(0, 1, 2), dtype=complex64, device=device(type='cpu'), state_storage=None)
     # -3.0 0.001
 
 ``pyvqnet.qnn.vqc.diagnostics`` also provides the command-line script ``pyVQNet/examples/qml_alg/trainability_report.py`` that generates the full report (``--quick`` uses a small-scale matrix).
@@ -9524,87 +8715,6 @@ QInfoMeasurement
     :param name: Module name. Default: "".
     :return: A QInfoMeasurement measurement method instance. The measurement result has shape [b], where b is the batch size passed to ``TNQMachine.reset_states(b)``.
 
-    Example::
-
-        import pyvqnet
-        pyvqnet.backends.set_backend("pyvqnet")
-        import numpy as np
-        from pyvqnet.qnn.vqc.tn.native import (
-            TNQModule, TNQMachine, QInfoMeasurement, vqc_rotcircuit, RY, CNOT, PauliX, qcircuit,
-        )
-        from pyvqnet.qnn.vqc import rx, ry
-        from pyvqnet.tensor import QTensor, tensor
-        from pyvqnet.nn import Parameter
-
-        bsz = 3
-        H = np.array([[8, 4, 0, -6], [4, 0, 4, 0], [0, 4, 8, 0], [-6, 0, 0, 0]])
-
-
-        class QModel(TNQModule):
-            def __init__(self, num_wires, dtype):
-                super(QModel, self).__init__()
-                rot_param = Parameter((3,))
-                rot_param.copy_value_from(tensor.QTensor([-0.5, 1, 2.3]))
-                self.rot_param = rot_param
-                self.qm = TNQMachine(num_wires, dtype=dtype)
-                self.ry_layer2 = RY(trainable=True, wires=0, init_params=tensor.QTensor([-0.5]))
-                self.xlayer = PauliX(wires=0)
-                self.cnot = CNOT(wires=[0, 1])
-                self.measure = QInfoMeasurement("expectation", obs={'wires': (1, 0), 'observables': tensor.to_tensor(H)})
-
-            def forward(self, x, *args, **kwargs):
-                self.qm.reset_states(x.shape[0])
-                rx(q_machine=self.qm, wires=0, params=x[1])
-                ry(q_machine=self.qm, wires=1, params=x[0])
-                self.xlayer(q_machine=self.qm)
-                vqc_rotcircuit(self.qm, 1, self.rot_param)
-                self.ry_layer2(q_machine=self.qm)
-                self.cnot(q_machine=self.qm)
-                return self.measure(q_machine=self.qm)
-
-
-        input_x = tensor.arange(1, bsz * 2 + 1, dtype=pyvqnet.kfloat32).reshape([bsz, 2])
-        input_x.requires_grad = True
-
-        qunatum_model = QModel(num_wires=2, dtype=pyvqnet.kcomplex64)
-
-        batch_y = qunatum_model(input_x)
-        batch_y.backward(pyvqnet.tensor.ones_like(batch_y))
-        print(batch_y)
-        print(input_x.grad)
-        print(qunatum_model.ry_layer2.params.grad)
-        print(qunatum_model.rot_param.grad)
-
-        Z = np.array([[1.0, 0.0], [0.0, -1.0]])
-        qm = TNQMachine(2)
-        qm.reset_states(1)
-        qcircuit.ry(q_machine=qm, wires=1, params=QTensor([[0.4]]))
-        qcircuit.cnot(q_machine=qm, wires=[1, 0])
-        print(QInfoMeasurement("purity", wires=[0])(q_machine=qm))
-        print(QInfoMeasurement("variance", obs=Z, wires=[0])(q_machine=qm))
-        try:
-            QInfoMeasurement("entropy", wires=[0])(q_machine=qm)
-        except NotImplementedError as e:
-            print(type(e).__name__)
-
-        # [5.379823 ,7.1294165,0.7028296]
-        # <QTensor [3] DEV_CPU float32>
-        # [[-1.3423377, 5.311905 ],
-        #  [-2.0510893,-2.0441792],
-        #  [-0.9808328, 0.9307353]]
-        # <QTensor [3, 2] DEV_CPU float32>
-        # [[-2.3934531]]
-        # <QTensor [1, 1] DEV_CPU float32>
-        # [-0.4425026, 3.3497314, 3.6554477]
-        # <QTensor [3] DEV_CPU float32>
-        # [0.9241767]
-        # <QTensor [1] DEV_CPU float32>
-        # [0.1516466]
-        # <QTensor [1] DEV_CPU float32>
-        # NotImplementedError
- 
-
-
 Common Quantum Circuit Templates
 --------------------------------------------------
 
@@ -10966,21 +10076,21 @@ Measurement Results under Noise
 * ``Samples(wires=None, obs=None, shots=1, name="")`` draws, for each sample, ``shots`` samples with replacement from its current probability distribution and returns an int64 ``[batchsize, shots, len(wires)]``. The random numbers come from the default random number generator of the backend: ``pyvqnet.utils.set_random_seed(seed)`` resets this random stream, so the first sampling result afterwards is the same for the same seed, and consecutive calls advance the stream in turn. When it is called after ``readout(..., at_measurement=True)``, the readout matrix is folded into the probabilities before sampling.
 
 
-Noise Policies
+Noise Models
 ============================================================
 
-A noise policy installs a set of channel rules on a simulator; the engine then applies the channels automatically after matching logic gates (``after_gate``) and before each measurement (``before_measurement``), which is bit-for-bit equivalent to calling the channel functions manually at the same positions. A simulator has at most one installed policy. The classes and functions in this section are imported from ``pyvqnet.qnn.vqc.common.noise_policy``.
+A noise model installs a set of channel rules on a simulator; the engine then applies the channels automatically after matching logic gates (``after_gate``) and before each measurement (``before_measurement``), which is bit-for-bit equivalent to calling the channel functions manually at the same positions. A simulator has at most one installed model. The classes and functions in this section are imported from ``pyvqnet.qnn.vqc.common.noise_model``.
 
-The channels available in a policy are ``depolarizing``, ``decoherence``, ``bit_flip`` and ``readout``.
+The channels available in a model are ``depolarizing``, ``decoherence``, ``bit_flip`` and ``readout``.
 
 .. warning::
 
-    Policies rely on the execution path that injects channels gate by gate. A tensor-network simulator, or a simulator whose C++ recorder is open, cannot use an enabled policy: ``install`` raises ``RuntimeError``, or the ``RuntimeError`` is raised at a subsequent ``reset_states``. A state-vector simulator whose state is on a CUDA device opens this recording at ``reset_states``, so noise policies are available only on CPU state-vector simulators. The ``fused_*`` fused gates do not go through the gate-by-gate injection entry point; calling them on a simulator with an enabled policy raises ``RuntimeError``.
+    Models rely on the execution path that injects channels gate by gate. A tensor-network simulator cannot use an enabled model. State-vector and density-matrix simulators support models; on a CUDA state-vector simulator an enabled model keeps the gates off the C++ recorder, so they run one by one. The ``fused_*`` fused gates do not go through the gate-by-gate injection entry point; calling them on a simulator with an enabled model raises ``RuntimeError``.
 
 NoiseRule
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.common.noise_policy.NoiseRule(channel, params, gate_names=("*",), qubits=("*",), position="after_gate")
+.. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseRule(channel, params, gate_names=("*",), qubits=("*",), position="after_gate")
 
     A channel rule: it applies one channel to the logic gates it matches (``position="after_gate"``) or to the measurements it matches (``position="before_measurement"``). It is an immutable dataclass.
 
@@ -10996,77 +10106,61 @@ NoiseRule
 
     A ``before_measurement`` rule is applied once before each measurement, on the measured qubits: the ``wires`` of ``Samples`` and ``Probability``; for ``MeasureAll``, the qubits that carry a ``Z`` in the observable, and this requires that all the non-zero terms of the observable consist only of ``Z`` and ``I``; otherwise no channel is injected. No channel is injected for other measurements.
 
-    Example::
-
-        from pyvqnet.qnn.vqc.common.noise_policy import NoiseRule
-
-        rule = NoiseRule(channel="depolarizing", params={"p": 0.02}, gate_names="RY", qubits=[0, 2])
-        # The gate name is lower-cased and qubits is normalized to a tuple
-        print(rule)
-
-        # NoiseRule(channel='depolarizing', params={'p': 0.02}, gate_names=('ry',), qubits=(0, 2), position='after_gate')
-        try:
-            NoiseRule(channel="depolarizing", params={"p": 0.02}, position="before_gate")
-        except ValueError as error:
-            print(error)
-
-        # unsupported noise policy position 'before_gate'; expected one of ['after_gate', 'before_measurement']
-
-NoisePolicy
+NoiseModel
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.common.noise_policy.NoisePolicy(rules, enabled=True)
+.. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseModel(rules, enabled=True)
 
     An ordered collection of rules (an immutable dataclass). The gate and measurement entry points apply its enabled rules in rule order.
 
     :param rules: Sequence of ``NoiseRule`` objects, applied in order; may be empty.
-    :param enabled: When ``False``, the policy is installed but injects no channel. Default: ``True``.
+    :param enabled: When ``False``, the model is installed but injects no channel. Default: ``True``.
 
     .. py:method:: to_json()
 
-        Serializes the policy to a JSON string.
+        Serializes the model to a JSON string.
 
         :return: JSON string.
 
     .. py:method:: from_dict(data)
 
-        Class method. Constructs the policy from a dictionary; it is a strict parser: an unknown key, a missing ``"rules"`` or an ``"enabled"`` that is not a ``bool`` all raise ``ValueError``. ``"rules"`` is a list of rules, where each rule is a mapping that contains only ``"channel"``, ``"params"``, ``"gate_names"``, ``"qubits"`` and ``"position"``; ``"channel"`` and ``"params"`` are required.
+        Class method. Constructs the model from a dictionary; it is a strict parser: an unknown key, a missing ``"rules"`` or an ``"enabled"`` that is not a ``bool`` all raise ``ValueError``. ``"rules"`` is a list of rules, where each rule is a mapping that contains only ``"channel"``, ``"params"``, ``"gate_names"``, ``"qubits"`` and ``"position"``; ``"channel"`` and ``"params"`` are required.
 
-        :param data: Dictionary of the policy.
-        :return: A NoisePolicy.
+        :param data: Dictionary of the model.
+        :return: A NoiseModel.
 
     .. py:method:: from_json(text)
 
-        Class method. Constructs the policy from a JSON string; the format requirements are the same as for ``from_dict``.
+        Class method. Constructs the model from a JSON string; the format requirements are the same as for ``from_dict``.
 
         :param text: JSON string.
-        :return: A NoisePolicy.
+        :return: A NoiseModel.
 
     Example::
 
         import numpy as np
         from pyvqnet.qnn.vqc import QMachine, Probability, depolarizing, readout, ry, cnot
-        from pyvqnet.qnn.vqc.common.noise_policy import NoisePolicy, NoiseRule, install, uninstall, active_config
+        from pyvqnet.qnn.vqc.common.noise_model import NoiseModel, NoiseRule, set_noise_model, clear_noise_model, get_noise_model
 
-        policy = NoisePolicy(rules=(
+        model = NoiseModel(rules=(
             NoiseRule(channel="depolarizing", params={"p": 0.02}, gate_names="ry"),
             NoiseRule(channel="readout", params={"matrix": ((0.85, 0.15), (0.25, 0.75))},
                       position="before_measurement"),
         ))
 
-        # Injected automatically by the policy: after each ry and before each measurement
+        # Injected automatically by the model: after each ry and before each measurement
         qm = QMachine(2)
         qm.set_noise_seed(13)
-        install(qm, policy)
+        set_noise_model(qm, model)
         qm.reset_states(512)                   # 512 trajectories
         ry(q_machine=qm, wires=0, params=0.3)
         cnot(q_machine=qm, wires=[0, 1])
         ry(q_machine=qm, wires=1, params=0.5)
         auto = Probability(wires=[0, 1])(q_machine=qm).to_numpy()
-        print(active_config(qm) is policy)
+        print(get_noise_model(qm) is model)
 
         # True
-        uninstall(qm)
+        clear_noise_model(qm)
 
         # Equivalent manual version: the channels are called explicitly at the same positions
         qm = QMachine(2)
@@ -11086,50 +10180,50 @@ NoisePolicy
         print(auto.mean(axis=0))
 
         # [0.64453125 0.15625    0.14648438 0.05273438]
-        print(policy.to_json())
+        print(model.to_json())
 
         # {"enabled": true, "rules": [{"channel": "depolarizing", "gate_names": ["ry"], "params": {"p": 0.02}, "position": "after_gate", "qubits": ["*"]}, {"channel": "readout", "gate_names": ["*"], "params": {"matrix": [[0.85, 0.15], [0.25, 0.75]]}, "position": "before_measurement", "qubits": ["*"]}]}
-        print(NoisePolicy.from_json(policy.to_json()) == policy)
+        print(NoiseModel.from_json(model.to_json()) == model)
 
         # True
 
-install
+set_noise_model
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.common.noise_policy.install(q_machine, config)
+.. py:function:: pyvqnet.qnn.vqc.common.noise_model.set_noise_model(q_machine, config)
 
-    Installs the policy ``config`` on ``q_machine``, replacing the previously installed policy. From then on, channels are injected into logic gates and measurements according to ``config``.
+    Installs the model ``config`` on ``q_machine``, replacing the previously installed model. From then on, channels are injected into logic gates and measurements according to ``config``.
 
     :param q_machine: Quantum virtual machine device.
-    :param config: The ``NoisePolicy`` to install.
-    :return: None. Raises ``RuntimeError`` when ``config`` is enabled and the execution path of the simulator would bypass the policy.
+    :param config: The ``NoiseModel`` to install.
+    :return: None. Raises ``RuntimeError`` when ``config`` is enabled and the execution path of the simulator would bypass the model.
 
-uninstall
+clear_noise_model
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.common.noise_policy.uninstall(q_machine)
+.. py:function:: pyvqnet.qnn.vqc.common.noise_model.clear_noise_model(q_machine)
 
-    Uninstalls the policy on ``q_machine``; from then on, no channels are injected into logic gates and measurements.
+    Uninstalls the model on ``q_machine``; from then on, no channels are injected into logic gates and measurements.
 
     :param q_machine: Quantum virtual machine device.
     :return: None.
 
-active_config
+get_noise_model
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.common.noise_policy.active_config(q_machine)
+.. py:function:: pyvqnet.qnn.vqc.common.noise_model.get_noise_model(q_machine)
 
-    Returns the ``NoisePolicy`` installed on ``q_machine``, or ``None`` when no policy is installed.
+    Returns the ``NoiseModel`` installed on ``q_machine``, or ``None`` when no model is installed.
 
     :param q_machine: Quantum virtual machine device.
-    :return: The installed ``NoisePolicy`` or ``None``.
+    :return: The installed ``NoiseModel`` or ``None``.
 
-validate_execution_config
+check_noise_model_supported
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.common.noise_policy.validate_execution_config(q_machine)
+.. py:function:: pyvqnet.qnn.vqc.common.noise_model.check_noise_model_supported(q_machine)
 
-    Checks whether the policy installed on ``q_machine`` can be executed by its execution path: it does nothing when no policy is installed or the policy is disabled, and raises ``RuntimeError`` when the policy is enabled and the execution path would bypass it. The entry points of logic gates and measurements call it before executing.
+    Checks whether the model installed on ``q_machine`` can be executed by its execution path: it does nothing when no model is installed or the model is disabled, and raises ``RuntimeError`` when the model is enabled and the execution path would bypass it. The entry points of logic gates and measurements call it before executing.
 
     :param q_machine: Quantum virtual machine device.
     :return: None.
@@ -11137,29 +10231,29 @@ validate_execution_config
     Example::
 
         from pyvqnet.qnn.vqc import QMachine
-        from pyvqnet.qnn.vqc.common.noise_policy import (
-            NoisePolicy, NoiseRule, install, uninstall, active_config, validate_execution_config,
+        from pyvqnet.qnn.vqc.common.noise_model import (
+            NoiseModel, NoiseRule, set_noise_model, clear_noise_model, get_noise_model, check_noise_model_supported,
         )
 
         qm = QMachine(2)
-        # No policy installed
-        print(active_config(qm))
+        # No model installed
+        print(get_noise_model(qm))
 
         # None
 
-        policy = NoisePolicy(rules=(NoiseRule(channel="bit_flip", params={"p": 0.01}),))
-        install(qm, policy)                   # Replaces the previously installed policy
-        print(active_config(qm) is policy)
+        model = NoiseModel(rules=(NoiseRule(channel="bit_flip", params={"p": 0.01}),))
+        set_noise_model(qm, model)                   # Replaces the previously installed model
+        print(get_noise_model(qm) is model)
 
         # True
-        validate_execution_config(qm)         # This simulator can execute the policy: nothing is raised
+        check_noise_model_supported(qm)         # This simulator can execute the model: nothing is raised
 
-        install(qm, NoisePolicy(rules=policy.rules, enabled=False))
-        print(active_config(qm).enabled)
+        set_noise_model(qm, NoiseModel(rules=model.rules, enabled=False))
+        print(get_noise_model(qm).enabled)
 
         # False
-        uninstall(qm)
-        print(active_config(qm))
+        clear_noise_model(qm)
+        print(get_noise_model(qm))
 
         # None
 
@@ -11178,14 +10272,15 @@ The simulator's ``states`` is the density matrix ``rho`` of shape ``[batch, 2**n
 The simulator has two execution paths:
 
 * Gate-by-gate execution: the logic gates are applied one by one as ``rho -> U rho U^\dagger``, and the gradients are computed with ordinary automatic differentiation (``backward()``). This is the path taken when the model is run directly.
-* Tiled path: once the model containing the ``QMachine`` is wrapped in ``QuantumLayerAdjoint``, the engine first records the circuit, then unfolds ``rho`` into the state vector of ``2n`` qubits and hands it to the tiled executor for the forward and backward passes; noise channels are recorded as channel records and woven into the same execution plan, interleaved with the gates. Whether this path is taken is controlled by the environment variable ``VQNET_DM_MODE``.
 
 The state contains ``4**n`` complex elements. There is no fixed upper limit on the number of qubits; it is limited only by memory: with ``complex64``, each sample takes about 0.5 MB for ``n = 8``, about 134 MB for ``n = 12`` and about 2 GB for ``n = 14``.
 
 QMachine (pyvqnet backend)
+
+.. py:class:: pyvqnet.qnn.vqc.dm.native.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
+
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.dm.native.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False, state_storage=None)
 
     Exact density-matrix simulator of the ``pyvqnet`` backend. ``pyvqnet.qnn.vqc.dm.native.DensityMatrixQMachine`` is an alias of it. Its ``states`` property is the density matrix of shape ``[batch, 2**num_wires, 2**num_wires]``.
 
@@ -11196,7 +10291,6 @@ QMachine (pyvqnet backend)
     :param num_wires: Number of qubits.
     :param dtype: Data type used for the computation: ``pyvqnet.kcomplex64`` (the default) or ``pyvqnet.kcomplex128``, which correspond to a parameter precision of ``pyvqnet.kfloat32`` and ``pyvqnet.kfloat64`` respectively.
     :param save_ir: Whether to save OriginIR. Default: False. Gates that are executed gate by gate are not written to OriginIR or ``op_history``, so this switch only produces the ``QINIT``/``CREG`` header.
-    :param state_storage: Storage data type of the state. Default: None (the same as ``dtype``). When ``pyvqnet.kcomplex32`` is passed, the state is stored as complex32 while the computation is still carried out in complex64.
     :return: The exact density-matrix simulator.
 
     Example::
@@ -11256,9 +10350,11 @@ QMachine (pyvqnet backend)
         # [0.49999994 0.49999994 0.49999994]
 
 QMachine (torch backend)
+
+.. py:class:: pyvqnet.qnn.vqc.dm.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
+
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.dm.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False, state_storage=None)
 
     Exact density-matrix simulator of the ``torch`` backend; it inherits from ``pyvqnet.nn.torch.TorchModule``. ``pyvqnet.qnn.vqc.dm.torch.DensityMatrixQMachine`` is an alias of it. Its constructor parameters are the same as those of ``pyvqnet.qnn.vqc.dm.native.QMachine``. ``states`` and the measurement results are ``torch.Tensor`` objects, and the gradients are computed by the automatic differentiation of ``torch``.
 
@@ -11388,7 +10484,7 @@ The exact value is compared below with the sampled results of the state-vector s
 
     # 0.6118737498275908
 
-``readout(..., at_measurement=True)`` is not folded on the density-matrix simulator: every measurement applies it to the state at the measurement boundary as an exact channel. ``NoisePolicy`` is also available with gate-by-gate execution.
+``readout(..., at_measurement=True)`` is not folded on the density-matrix simulator: every measurement applies it to the state at the measurement boundary as an exact channel. ``NoiseModel`` is also available with gate-by-gate execution.
 
 .. code-block::
 
@@ -11478,126 +10574,20 @@ With gate-by-gate execution, gates and channels are all in the automatic differe
 
     # -0.5153741497901528
 
-Once the model is wrapped in ``QuantumLayerAdjoint``, density-matrix circuits can compute their gradients through the tiled path. During recording, each gate is written as two records, one for the ket and one for the bra: the ket side acts on qubit ``w``, and the bra side acts on the mirror qubit ``w + n`` with the matrix ``conj(U)``; the resulting ``2n``-qubit state vector is ``vec(rho)``. The measurement becomes its adjoint row. Noise channels are recorded as channel records and woven into the same execution plan, interleaved with the gates; when the backward pass rewinds, the ket side is multiplied by the inverse of the channel superoperator and the bra side by its adjoint.
-
-.. warning::
-
-    The density-matrix simulator cannot be put into adjoint mode directly (``reset_states`` raises ``ValueError``); the adjoint gradient of the density matrix is available only through ``QuantumLayerAdjoint``.
-
-``VQNET_DM_MODE`` controls how the density-matrix simulator is executed inside ``QuantumLayerAdjoint``; it is read at every forward pass and must be set before the forward pass.
-
-.. csv-table::
-    :header: "Value", "Meaning"
-    :widths: 14, 86
-
-    "``0``", "Only gate-by-gate execution; the tiled path does not run."
-    "``1``", "The default (when the variable is not set). The tiled path is preferred; when a step is declined by the tiled path, the whole layer switches to gate-by-gate execution, with unchanged values and gradients."
-    "``2``", "Only the tiled path is allowed. When a step is declined, ``RuntimeError`` is raised and the error message gives the reason for the decline."
-
-A value other than ``0``, ``1`` or ``2`` raises ``ValueError``. ``VQNET_ADJOINT_MODE`` controls only the state-vector simulator and does not affect the density-matrix simulator. A forward pass under ``pyvqnet.no_grad()`` needs no gradient and does not count as declined, even with the value ``2``.
-
-Common reasons why the tiled path declines a step:
-
-* The gate is not in the bytecode table of the tiled executor. In the function form of 2.18.3, ``iswap``, ``isingxy``, ``cswap``, ``controlledphaseshift``, ``multicontrolledx``, ``multi_control_rz``, ``qft`` and ``unitary`` are in this case.
-* The output of the measurement is not differentiable (for example ``Samples``), so there is no adjoint row.
-* The superoperator of a channel is singular or ill-conditioned, so it cannot be inverted for rewinding, for example ``readout`` and ``amplitude_damping`` with ``gamma == 1``.
-* An enabled ``NoisePolicy`` is installed on the simulator. The tiled path records only gates and channels, not policy rules; in this case the policy takes effect in the gate-by-gate fallback.
-
-A step that contains a noise channel is re-recorded at every forward pass by default, with the hint ``the tile plan cache cannot replay this layer``. If the channel strengths are constants, you can set ``VQNET_ADJOINT_ASSUME_LITERAL_ANGLES=1``; from then on this step can replay the cached execution plan.
-
-.. code-block::
-
-    import os
-    import numpy as np
-    import pyvqnet
-    from pyvqnet.qnn.vqc import MeasureAll, QuantumLayerAdjoint
-    from pyvqnet.qnn.vqc.dm.native import QMachine, ry, cnot, rz, iswap
-    from pyvqnet.tensor import QTensor
-
-    THETA, PHI = 0.7, -0.4
-
-
-    class Model(pyvqnet.nn.Module):
-        # RY(0) -> CNOT(0,1) -> RZ(1)
-
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(2, dtype=pyvqnet.kcomplex128)
-            self.theta = QTensor([[THETA]], dtype=pyvqnet.kfloat64, requires_grad=True)
-            self.phi = QTensor([[PHI]], dtype=pyvqnet.kfloat64, requires_grad=True)
-            self.measure = MeasureAll(obs={"Z0": 1.0, "X0 X1": 0.5})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            ry(q_machine=self.qm, wires=0, params=self.theta)
-            cnot(q_machine=self.qm, wires=[0, 1])
-            rz(q_machine=self.qm, wires=1, params=self.phi)
-            return self.measure(q_machine=self.qm)
-
-
-    x = QTensor(np.zeros((1, 1), np.float64))
-    # VQNET_DM_MODE takes 0, 1, 2 in turn: same values and gradients, different execution paths
-    for mode in ("0", "1", "2"):
-        os.environ["VQNET_DM_MODE"] = mode
-        model = Model()
-        y = QuantumLayerAdjoint(model)(x)
-        y.sum().backward()
-        print(mode, y.to_numpy(), model.qm.last_execution_mode,
-              model.theta.grad.to_numpy(), model.phi.grad.to_numpy())
-
-    # 0 [[1.06152408]] eager [[-0.29198453]] [[0.12543509]]
-    # 1 [[1.06152408]] tile [[-0.29198453]] [[0.12543509]]
-    # 2 [[1.06152408]] tile [[-0.29198453]] [[0.12543509]]
-
-    # Exact expectation
-    print(np.cos(THETA) + 0.5 * np.sin(THETA) * np.cos(PHI))
-
-    # 1.0615240789651823
-
-    # Exact gradient
-    print(-np.sin(THETA) + 0.5 * np.cos(THETA) * np.cos(PHI),
-          -0.5 * np.sin(THETA) * np.sin(PHI))
-
-    # -0.29198453459989515 0.12543509192500715
-
-
-    class IswapModel(Model):
-        # iSWAP is not in the bytecode table of the tiled path: this step is declined by the tiled path
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            ry(q_machine=self.qm, wires=0, params=self.theta)
-            iswap(q_machine=self.qm, wires=[0, 1])
-            return self.measure(q_machine=self.qm)
-
-
-    # Declined step: with the value 1 the whole layer falls back to gate-by-gate execution, with the value 2 a RuntimeError is raised
-    for mode in ("1", "2"):
-        os.environ["VQNET_DM_MODE"] = mode
-        model = IswapModel()
-        try:
-            y = QuantumLayerAdjoint(model)(x)
-            result = f"{y.to_numpy()} {model.qm.last_execution_mode}"
-        except RuntimeError as error:
-            result = str(error)
-        print(mode, result)
-
-    # 1 [[1.]] eager
-    # 2 VQNET_DM_MODE=2 but the tile forward declined: the gate plan cannot be compiled for the tile bytecode (gate 2 'iswap' is outside the table)
-    os.environ.pop("VQNET_DM_MODE")
+Adjoint gradients of the density-matrix simulator are available only through ``QuantumLayerAdjoint``; do not enable adjoint mode manually.
 
 Unsupported Operations on the Density-Matrix Simulator
 ---------------------------------------------------------------
 
 * The ``fused_*`` fused gates: they are written for the layout of state vectors and raise ``FusedKernelUnavailable`` when called, leaving the state of the simulator unchanged. Use the standard logic gate interfaces instead.
 * ``ShadowExpval`` and ``DerandomizedShadowExpval``: raise ``ValueError``.
-* Enabling adjoint mode directly (``reset_states`` raises ``ValueError``), and logic gates and noise channels in define mode (``set_just_defined(True)``), which raise ``ValueError`` when called. The recording required by the tiled path takes place only inside ``QuantumLayerAdjoint``.
+* Enabling adjoint mode directly (``reset_states`` raises ``ValueError``), and logic gates and noise channels in define mode (``set_just_defined(True)``), which raise ``ValueError`` when called.
 * Tensor-network mode, qubit-reorder (distributed) mode and distributed communication: ``reset_states`` raises ``ValueError``.
 
 GPU Support
 ---------------------------------------------------------------
 
-After the simulator (or the whole model) is placed on a CUDA device with ``toGPU``, the Monte Carlo noise channels on the state-vector simulator, the finite-shot tools, and both the gate-by-gate execution and the tiled path of the exact density-matrix simulator can run on the GPU; the density-matrix simulator of the ``torch`` backend supports the GPU as well. Noise policies are available on a GPU density-matrix simulator, where they make ``QuantumLayerAdjoint`` fall back to gate-by-gate execution.
+After the simulator (or the whole model) is placed on a CUDA device with ``toGPU``, the Monte Carlo noise channels on the state-vector simulator, the finite-shot tools, and both the gate-by-gate execution of the exact density-matrix simulator can run on the GPU; the density-matrix simulator of the ``torch`` backend supports the GPU as well. Noise policies are available on a GPU density-matrix simulator, where they make ``QuantumLayerAdjoint`` fall back to gate-by-gate execution.
 
 The random streams of the noise samplers are separate per backend and device; the same seed is not guaranteed to give the same trajectories on CPU and GPU.
 
