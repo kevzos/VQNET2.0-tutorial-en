@@ -508,44 +508,29 @@ Parameter.from_tensor
 
 .. py:method:: pyvqnet.nn.Parameter.from_tensor(t)
 
-    Class method. Constructs a ``Parameter`` that tracks gradients from the values, shape, device and data type of the tensor ``t``.
+    Class method. Creates a ``Parameter`` from a plain QTensor, copying its values, shape, device and data type; changing the source QTensor afterwards does not change the ``Parameter``. If ``t`` is already a ``Parameter`` it is returned unchanged, without copying.
 
-    :param t: Input QTensor. If ``t`` is already a ``Parameter``, it is returned unchanged.
+    :param t: Input QTensor.
 
     :return: A ``Parameter``.
 
     Example::
 
-        from pyvqnet.nn import Module, Parameter, ParameterDict
+        from pyvqnet.nn import Parameter
         from pyvqnet.tensor import QTensor
-        from pyvqnet.utils import set_random_seed
-        set_random_seed(42)
 
-        p = Parameter.from_tensor(QTensor([[1.0, 2.0], [3.0, 4.0]]))
-        print(type(p).__name__, p.requires_grad, p.shape, p.dtype)
-        print(p)
+        source = QTensor([[1.0, 2.0], [3.0, 4.0]])
+        param = Parameter.from_tensor(source)
+        source[0, 0] = 9.0
+        print(param.to_numpy())
 
-        print(Parameter.from_tensor(p) is p)
+        # [[1. 2.]
+        #  [3. 4.]]
 
-        class Net(Module):
-            def __init__(self):
-                super().__init__()
+        same = Parameter.from_tensor(param)
+        print(same is param)
 
-            def forward(self, x):
-                return x * self.pd["scale"]
-
-        net = Net()
-        print(type(net.pd["scale"]).__name__, net.pd["scale"].dtype)
-        print(list(net.state_dict().keys()))
-
-        # Parameter True [2, 2] float32
-
-        # [[1.,2.],
-        #  [3.,4.]]
-        # <Parameter [2, 2] DEV_CPU float32>
         # True
-        # ['pd.scale']
-
 
 Classical Neural Network Layers
 *********************************************************
