@@ -9363,46 +9363,109 @@ Measurement Results under Noise
 * ``Samples(wires=None, obs=None, shots=1, name="")`` draws, for each sample, ``shots`` samples with replacement from its current probability distribution and returns an int64 ``[batchsize, shots, len(wires)]``. The random numbers come from the default random number generator of the backend: ``pyvqnet.utils.set_random_seed(seed)`` resets this random stream, so the first sampling result afterwards is the same for the same seed, and consecutive calls advance the stream in turn. When it is called after ``readout(..., at_measurement=True)``, the readout matrix is folded into the probabilities before sampling.
 
 
-Noise Models
-------------------------------------------------------------
+.. _noise-model:
 
-A noise model installs one rule set on a ``QMachine``; the native and torch backends share the same implementation; at most one model is installed, and the rules run after matching gates or before measurements. The available channels are ``depolarizing``, ``decoherence``, ``bit_flip`` and ``readout``.
+Noise Models
+---------------------------------------------------------------
+
+Each ``QMachine`` can hold one ``NoiseModel``; the model is not process-global, so different machines may use different models. Rules run after matching gates or before measurements. A ``NoiseModel`` accepts only the rule channels ``depolarizing``, ``decoherence``, ``bit_flip`` and ``readout``; ``amplitude_damping`` and ``phase_damping`` are channel functions and cannot be used in a rule. The native and torch backends share this API; on torch, only the ``QMachine`` import changes to ``pyvqnet.qnn.vqc.sv.torch.QMachine``.
 
 NoiseRule
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseRule(channel, params, gate_names=("*",), qubits=("*",), position="after_gate")
 
-    One channel rule. ``params`` is ``{"p"}`` for ``depolarizing`` and ``bit_flip``, ``{"T1", "T2", "gate_time"}`` for ``decoherence``, and ``{"matrix"}`` for ``readout``.
+    One channel rule: it matches gates or a measurement position and applies a channel to the matched qubits.
+
+    :param channel: One of ``"depolarizing"``, ``"decoherence"``, ``"bit_flip"`` or ``"readout"``.
+    :param params: ``{"p"}`` for ``depolarizing`` and ``bit_flip``, ``{"T1", "T2", "gate_time"}`` for ``decoherence``, and ``{"matrix"}`` for ``readout``.
+    :param gate_names: Gate name or names to match; default ``("*",)`` matches every gate.
+    :param qubits: Qubit indices, ``"*"``, or a sequence of them; default ``("*",)`` matches every qubit.
+    :param position: ``"after_gate"`` (default) or ``"before_measurement"``.
+
+    Example::
+
+        from pyvqnet.qnn.vqc.common.noise_model import NoiseRule
+
+        rule = NoiseRule(
+            channel="depolarizing",
+            params={"p": 0.01},
+            gate_names=("ry", "cnot"),
+        )
 
 NoiseModel
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseModel(rules, enabled=True)
 
-    A rule set. When ``enabled=False`` the model is installed but injects no channel.
+    An ordered set of rules.
+
+    :param rules: A sequence of ``NoiseRule`` entries; it may be empty.
+    :param enabled: When ``False`` the model stays attached but injects no channel; default ``True``.
 
 set_noise_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.set_noise_model(q_machine, config)
 
-    Install ``config`` on ``q_machine``, replacing the previous model.
+    Attach ``config`` to ``q_machine``, replacing any previous model.
+
+    :param q_machine: Quantum machine that will use the model.
+    :param config: The ``NoiseModel`` to attach.
+    :return: ``None``. Raises ``RuntimeError`` when an enabled model cannot run on this machine.
 
 clear_noise_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.clear_noise_model(q_machine)
 
-    Remove the model installed on ``q_machine``.
+    Remove the noise model attached to ``q_machine``.
+
+    :param q_machine: Quantum machine whose model should be removed.
+    :return: ``None``.
 
 get_noise_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.get_noise_model(q_machine)
 
-    Return the installed ``NoiseModel``, or ``None``.
+    Return the model attached to ``q_machine``, or ``None``.
 
+    :param q_machine: Quantum machine to query.
+    :return: The attached ``NoiseModel``, or ``None``.
+
+    .. note::
+
+        * A model belongs to one ``QMachine``, not to the process.
+        * Only ``depolarizing``, ``decoherence``, ``bit_flip`` and ``readout`` are rule channels; call ``amplitude_damping`` and ``phase_damping`` directly.
+        * ``readout`` normally uses ``position="before_measurement"``.
+        * ``qm.set_noise_seed(seed)`` fixes the noise sampling stream.
+
+    Example::
+
+        from pyvqnet.qnn.vqc import QMachine, Probability, ry
+        from pyvqnet.qnn.vqc.common.noise_model import (
+            NoiseModel, NoiseRule, set_noise_model, clear_noise_model, get_noise_model,
+        )
+
+        qm = QMachine(2)
+        qm.set_noise_seed(7)
+        model = NoiseModel(rules=(
+            NoiseRule(channel="depolarizing", params={"p": 0.01}, gate_names=("ry", "cnot")),
+            NoiseRule(
+                channel="readout",
+                params={"matrix": ((0.98, 0.02), (0.03, 0.97))},
+                position="before_measurement",
+            ),
+        ))
+
+        set_noise_model(qm, model)
+        qm.reset_states(2000)
+        ry(q_machine=qm, wires=0, params=0.3)
+        print(Probability(wires=[0, 1])(q_machine=qm).to_numpy())
+        print(get_noise_model(qm) is model)
+        clear_noise_model(qm)
+.. _density-matrix-simulator:
 
 Exact Density-Matrix Simulator
 ------------------------------------------------------------
@@ -9494,44 +9557,6 @@ QMachine (pyvqnet backend)
         print(QInfoMeasurement("purity", wires=[0])(q_machine=qm).to_numpy())
 
         # [0.49999994 0.49999994 0.49999994]
-
-QMachine (torch backend)
-
-.. py:class:: pyvqnet.qnn.vqc.dm.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
-
----------------------------------------------------------------
-
-
-    Exact density-matrix simulator of the ``torch`` backend; it inherits from ``pyvqnet.nn.torch.TorchModule``. ``pyvqnet.qnn.vqc.dm.torch.DensityMatrixQMachine`` is an alias of it. Its constructor parameters are the same as those of ``pyvqnet.qnn.vqc.dm.native.QMachine``. ``states`` and the measurement results are ``torch.Tensor`` objects, and the gradients are computed by the automatic differentiation of ``torch``.
-
-    Example::
-
-        import numpy as np
-        import torch
-        import pyvqnet
-        from pyvqnet.qnn.vqc import depolarizing          # The noise channels are shared by both backends
-
-        saved = pyvqnet.backends.get_backend_name()
-        pyvqnet.backends.set_backend("torch")
-        import pyvqnet.qnn.vqc.dm.torch as dm_torch
-
-        theta = torch.tensor([[0.7]], dtype=torch.float64, requires_grad=True)
-        qm = dm_torch.QMachine(1, dtype=pyvqnet.kcomplex128)
-        qm.reset_states(1)
-        dm_torch.ry(q_machine=qm, wires=0, params=theta)
-        depolarizing(q_machine=qm, wire=0, p=0.2)
-        y = dm_torch.MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
-        print(type(y).__name__, y.dtype, y.detach().numpy())
-
-        # Tensor torch.float64 [[0.61187375]]
-        y.sum().backward()
-        print(theta.grad.item())
-
-        # -0.5153741497901528
-        print(-(1 - 0.2) * np.sin(0.7))
-
-        # -0.5153741497901528
-        pyvqnet.backends.set_backend(saved)
 
 Quantum Gates and Encodings on the Density-Matrix Simulator
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -9729,45 +9754,3 @@ Unsupported Operations on the Density-Matrix Simulator
 * ``ShadowExpval`` and ``DerandomizedShadowExpval``: raise ``ValueError``.
 * Enabling adjoint mode directly (``reset_states`` raises ``ValueError``), and logic gates and noise channels in define mode (``set_just_defined(True)``), which raise ``ValueError`` when called.
 * Tensor-network mode, qubit-reorder (distributed) mode and distributed communication: ``reset_states`` raises ``ValueError``.
-
-GPU Support
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-After the simulator (or the whole model) is placed on a CUDA device with ``toGPU``, the Monte Carlo noise channels on the state-vector simulator, the finite-shot tools, and both the gate-by-gate execution of the exact density-matrix simulator can run on the GPU; the density-matrix simulator of the ``torch`` backend supports the GPU as well. Noise policies are available on a GPU density-matrix simulator, where they make ``QuantumLayerAdjoint`` fall back to gate-by-gate execution.
-
-The random streams of the noise samplers are separate per backend and device; the same seed is not guaranteed to give the same trajectories on CPU and GPU.
-
-.. code-block::
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet.qnn.vqc import MeasureAll, QMachine as StateVectorQMachine, depolarizing, ry
-    from pyvqnet.qnn.vqc.dm.native import QMachine
-    from pyvqnet.tensor import QTensor, tensor
-
-    # State-vector simulator: Monte Carlo trajectories
-    sv = StateVectorQMachine(1)
-    sv.toGPU(pyvqnet.DEV_GPU_0)
-    sv.set_noise_seed(11)
-    sv.reset_states(20000)                # 20000 trajectories
-    ry(q_machine=sv, wires=0, params=0.7)
-    depolarizing(q_machine=sv, wire=0, p=0.2)
-    print(sv.states.is_cuda, MeasureAll(obs={"Z0": 1.0})(q_machine=sv).to_numpy().mean())
-
-    # True 0.612868
-
-    # Exact density-matrix simulator: forward pass and automatic differentiation gradient
-    theta = QTensor([[0.7]], dtype=pyvqnet.kfloat32, requires_grad=True)
-    qm = QMachine(1)
-    qm.toGPU(pyvqnet.DEV_GPU_0)
-    qm.reset_states(1)
-    ry(q_machine=qm, wires=0, params=theta)
-    depolarizing(q_machine=qm, wire=0, p=0.2)
-    y = MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
-    tensor.sums(y).backward()
-    print(qm.states.is_cuda, y.to_numpy(), theta.grad.to_numpy())
-
-    # True [[0.6118738]] [[-0.5153742]]
-    print((1 - 0.2) * np.cos(0.7), -(1 - 0.2) * np.sin(0.7))
-
-    # 0.6118737498275908 -0.5153741497901528
