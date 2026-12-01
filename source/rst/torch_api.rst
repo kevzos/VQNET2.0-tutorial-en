@@ -5541,21 +5541,21 @@ QuantumLayerAdjoint
         # [2.1095683574676514]
         # cpp
 
-Noise-Aware Training (torch backend)
----------------------------------------------------------------
+Noise-Aware Training
+============================================================
 
-NoiseModel
-^^^^^^^^^^^^^^
+Noise Model
+------------------------------------------------------------
 
 Noise channels are described in "Noise Channels" above; ``NoiseModel`` is shared with native and documented in :ref:`noise-model`.
 
 Exact Density-Matrix Simulator
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+------------------------------------------------------------
 
 The torch version shares gates, measurements and noise channels with native; see :ref:`density-matrix-simulator`. Only the torch-specific ``QMachine`` is listed below.
 
-QMachine(torch backend)
-"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
+QMachine
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:class:: pyvqnet.qnn.vqc.dm.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
    :noindex:
