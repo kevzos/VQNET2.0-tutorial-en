@@ -5447,53 +5447,6 @@ The selection of the branch is not differentiable: the gradient flows back to th
 
     :param seed: Random seed; ``None`` means that new random entropy is used.
 
-Noise-Aware Training (torch backend)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Noise channels are described in "Noise Channels" above; ``NoiseModel`` is shared with native and documented in :ref:`noise-model`.
-
-Exact Density-Matrix Simulator
---------------------------------
-
-The torch version shares gates, measurements and noise channels with native; see :ref:`density-matrix-simulator`. Only the torch-specific ``QMachine`` is listed below.
-
-QMachine(torch backend)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-.. py:class:: pyvqnet.qnn.vqc.dm.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
-   :noindex:
-
-    Exact density-matrix simulator of the ``torch`` backend; it inherits from ``pyvqnet.nn.torch.TorchModule``. ``pyvqnet.qnn.vqc.dm.torch.DensityMatrixQMachine`` is an alias of it. Its constructor parameters are the same as those of ``pyvqnet.qnn.vqc.dm.native.QMachine``. ``states`` and the measurement results are ``torch.Tensor`` objects, and the gradients are computed by the automatic differentiation of ``torch``.
-
-    Example::
-
-        import numpy as np
-        import torch
-        import pyvqnet
-        from pyvqnet.qnn.vqc import depolarizing          # The noise channels are shared by both backends
-
-        saved = pyvqnet.backends.get_backend_name()
-        pyvqnet.backends.set_backend("torch")
-        import pyvqnet.qnn.vqc.dm.torch as dm_torch
-
-        theta = torch.tensor([[0.7]], dtype=torch.float64, requires_grad=True)
-        qm = dm_torch.QMachine(1, dtype=pyvqnet.kcomplex128)
-        qm.reset_states(1)
-        dm_torch.ry(q_machine=qm, wires=0, params=theta)
-        depolarizing(q_machine=qm, wire=0, p=0.2)
-        y = dm_torch.MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
-        print(type(y).__name__, y.dtype, y.detach().numpy())
-
-        # Tensor torch.float64 [[0.61187375]]
-        y.sum().backward()
-        print(theta.grad.item())
-
-        # -0.5153741497901528
-        print(-(1 - 0.2) * np.sin(0.7))
-
-        # -0.5153741497901528
-        pyvqnet.backends.set_backend(saved)
-
 QuantumLayerAdjoint
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -5587,6 +5540,56 @@ QuantumLayerAdjoint
         # tensor([ 0.1328, -0.0076,  0.0527])
         # [2.1095683574676514]
         # cpp
+
+Noise-Aware Training (torch backend)
+---------------------------------------------------------------
+
+NoiseModel
+^^^^^^^^^^^^^^
+
+Noise channels are described in "Noise Channels" above; ``NoiseModel`` is shared with native and documented in :ref:`noise-model`.
+
+Exact Density-Matrix Simulator
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The torch version shares gates, measurements and noise channels with native; see :ref:`density-matrix-simulator`. Only the torch-specific ``QMachine`` is listed below.
+
+QMachine(torch backend)
+"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
+
+.. py:class:: pyvqnet.qnn.vqc.dm.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
+   :noindex:
+
+    Exact density-matrix simulator of the ``torch`` backend; it inherits from ``pyvqnet.nn.torch.TorchModule``. ``pyvqnet.qnn.vqc.dm.torch.DensityMatrixQMachine`` is an alias of it. Its constructor parameters are the same as those of ``pyvqnet.qnn.vqc.dm.native.QMachine``. ``states`` and the measurement results are ``torch.Tensor`` objects, and the gradients are computed by the automatic differentiation of ``torch``.
+
+    Example::
+
+        import numpy as np
+        import torch
+        import pyvqnet
+        from pyvqnet.qnn.vqc import depolarizing          # The noise channels are shared by both backends
+
+        saved = pyvqnet.backends.get_backend_name()
+        pyvqnet.backends.set_backend("torch")
+        import pyvqnet.qnn.vqc.dm.torch as dm_torch
+
+        theta = torch.tensor([[0.7]], dtype=torch.float64, requires_grad=True)
+        qm = dm_torch.QMachine(1, dtype=pyvqnet.kcomplex128)
+        qm.reset_states(1)
+        dm_torch.ry(q_machine=qm, wires=0, params=theta)
+        depolarizing(q_machine=qm, wire=0, p=0.2)
+        y = dm_torch.MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
+        print(type(y).__name__, y.dtype, y.detach().numpy())
+
+        # Tensor torch.float64 [[0.61187375]]
+        y.sum().backward()
+        print(theta.grad.item())
+
+        # -0.5153741497901528
+        print(-(1 - 0.2) * np.sin(0.7))
+
+        # -0.5153741497901528
+        pyvqnet.backends.set_backend(saved)
 
 Tensor Network Backend Variational Quantum Circuit Module
 ===========================================================
