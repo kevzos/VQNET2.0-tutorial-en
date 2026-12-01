@@ -5045,134 +5045,17 @@ QuantumLayerAdjoint
 DataParallelVQCAdjointLayer
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.distributed.DataParallelVQCAdjointLayer(Comm_OP, vqc_module, name="", use_bucket_cpp_allreduce=True, bucket_bytes_cap=25*1024*1024, first_bucket_bytes_cap=1024*1024, find_unused_parameters=False, gradient_as_bucket_view=False)
+.. py:class:: pyvqnet.distributed.DataParallelVQCAdjointLayer(Comm_OP, vqc_module, name="", bucket_bytes_cap=25*1024*1024, first_bucket_bytes_cap=1024*1024, find_unused_parameters=False, gradient_as_bucket_view=False)
 
-    A module that trains a variational quantum circuit with distributed data parallelism and computes gradients with the adjoint method. The class inherits from ``QuantumLayerAdjoint``. ``vqc_module`` is a VQC module built only from the ``pyvqnet.qnn.vqc`` interfaces; each process holds an identical copy of the model and processes its own data shard (the data has to be split by the user before ``forward`` is called). During backpropagation, the gradients of the processes are combined by an all-reduce (MEAN semantics: the gradients are divided by the number of processes before being summed).
+    Trains a VQC with data parallelism and computes gradients through ``QuantumLayerAdjoint``. Each process holds the same model and processes its own data shard; gradients are all-reduced with MEAN semantics.
 
-    :param Comm_OP: Communication controller that sets up the distributed environment.
-    :param vqc_module: VQC module with forward(). Make sure qmachine is configured correctly.
-    :param name: Name of the module. Default: empty string.
-    :param use_bucket_cpp_allreduce: Whether to use the C++ bucketed all-reduce implementation. Must currently be True. Passing False raises NotImplementedError because the legacy per-parameter all-reduce has been removed. Default: True.
-    :param bucket_bytes_cap: Maximum size of a gradient bucket in bytes. Default: 25*1024*1024.
-    :param first_bucket_bytes_cap: Maximum size of the first gradient bucket in bytes. Default: 1024*1024.
-    :param find_unused_parameters: Whether to find unused parameters in the autograd graph. Default: False.
-    :param gradient_as_bucket_view: Whether to expose gradients as views into the communication buckets. Default: False.
-    :return: A module that can compute quantum circuits.
-
-    Example::
-
-        # Single-process run: vqnetrun --nproc_per_node 1 python test.py
-        # Multi-process run: vqnetrun --nproc_per_node 2 python test.py
-
-        import pyvqnet
-        from pyvqnet.device import DEV_GPU_0
-        from pyvqnet.distributed import CommController, DataParallelVQCAdjointLayer
-        from pyvqnet.nn import Module
-        from pyvqnet.qnn.vqc import (
-            CR, CZ, CNOT, Hadamard, I, MeasureAll, PauliX, PauliY, PauliZ, QMachine, RXX, RY,
-            RZ, RZX, RX, RYY, RZZ, S, SWAP, T, Toffoli, U1, U2, U3, X1, Y1, Z1, iSWAP,
-        )
-        from pyvqnet.tensor import tensor
-
-        bsize = 100
-
-
-        class QModel(Module):
-            def __init__(self, num_wires, dtype):
-                super(QModel, self).__init__()
-
-                self._num_wires = num_wires
-                self._dtype = dtype
-                self.qm = QMachine(num_wires, dtype=dtype)
-                self.rx_layer = RX(trainable=False, wires=0)
-                self.ry_layer = RY(trainable=False, wires=1)
-                self.rz_layer = RZ(trainable=False, wires=1)
-                self.u1 = U1(trainable=True, wires=[2])
-                self.u2 = U2(trainable=True, wires=[3])
-                self.u3 = U3(trainable=True, wires=[1])
-                self.i = I(wires=[3])
-                self.s = S(wires=[3])
-                self.x1 = X1(wires=[3])
-                self.y1 = Y1(wires=[3])
-                self.z1 = Z1(wires=[3])
-                self.x = PauliX(wires=[3])
-                self.y = PauliY(wires=[3])
-                self.z = PauliZ(wires=[3])
-                self.swap = SWAP(wires=[2, 3])
-                self.cz = CZ(wires=[2, 3])
-                self.cr = CR(trainable=True, wires=[2, 3])
-                self.rxx = RXX(trainable=True, wires=[2, 3])
-                self.ryy = RYY(trainable=True, wires=[2, 3])
-                self.rzz = RZZ(trainable=True, wires=[2, 3])
-                self.rzx = RZX(trainable=False, wires=[2, 3])
-                self.toffoli = Toffoli(wires=[2, 3, 4], use_dagger=True)
-
-                self.h = Hadamard(wires=[1])
-
-                self.iSWAP = iSWAP(wires=[0, 2])
-                self.tlayer = T(wires=1)
-                self.cnot = CNOT(wires=[0, 1])
-                self.measure = MeasureAll(obs={'Z0': 2})
-
-            def forward(self, x, *args, **kwargs):
-                self.qm.reset_states(x.shape[0])
-                self.i(q_machine=self.qm)
-                self.s(q_machine=self.qm)
-                self.swap(q_machine=self.qm)
-                self.cz(q_machine=self.qm)
-                self.x(q_machine=self.qm)
-                self.x1(q_machine=self.qm)
-                self.y(q_machine=self.qm)
-                self.y1(q_machine=self.qm)
-                self.z(q_machine=self.qm)
-                self.z1(q_machine=self.qm)
-                self.rxx(q_machine=self.qm)
-                self.ryy(q_machine=self.qm)
-                self.rzz(q_machine=self.qm)
-                self.rzx(q_machine=self.qm, params=x[:, [1]])
-
-                self.u1(q_machine=self.qm)
-                self.u2(q_machine=self.qm)
-                self.u3(q_machine=self.qm)
-                self.rx_layer(params=x[:, [0]], q_machine=self.qm)
-                self.cnot(q_machine=self.qm)
-                self.h(q_machine=self.qm)
-                self.iSWAP(q_machine=self.qm)
-                self.ry_layer(params=x[:, [1]], q_machine=self.qm)
-                self.tlayer(q_machine=self.qm)
-                self.rz_layer(params=x[:, [2]], q_machine=self.qm)
-                self.toffoli(q_machine=self.qm)
-                rlt = self.measure(q_machine=self.qm)
-
-                return rlt
-
-
-        pyvqnet.utils.set_random_seed(42)
-
-        Comm_OP = CommController("nccl")
-
-        input_x = tensor.QTensor([[0.1, 0.2, 0.3]])
-        input_x = tensor.broadcast_to(input_x, [bsize, 3])
-        input_x = input_x.toGPU(Comm_OP.get_local_rank() + DEV_GPU_0)
-        input_x.requires_grad = True
-
-        qunatum_model = QModel(num_wires=6, dtype=pyvqnet.kcomplex64)
-        qunatum_model.toGPU(Comm_OP.get_local_rank() + DEV_GPU_0)
-
-        l = DataParallelVQCAdjointLayer(
-            Comm_OP,
-            qunatum_model,
-        )
-        l.train()
-        y = l(input_x)
-
-        y.backward()
-        print("rank", Comm_OP.get_local_rank(), "y.shape", tuple(y.shape),
-              "x.grad.shape", tuple(input_x.grad.shape), "last_execution_impl", l.last_execution_impl)
-
-
-        # rank 0 y.shape (100, 1) x.grad.shape (100, 3) last_execution_impl cpp
-
+    :param Comm_OP: Communications controller that sets up the distributed environment.
+    :param vqc_module: VQC module built with ``pyvqnet.qnn.vqc`` and a correctly set qmachine.
+    :param name: Module name. Default: empty string.
+    :param bucket_bytes_cap: Maximum bucket size in bytes. Default: ``25*1024*1024``.
+    :param first_bucket_bytes_cap: Maximum size of the first bucket in bytes. Default: ``1024*1024``.
+    :param find_unused_parameters: Whether to search for parameters unused in the autograd graph. Default: ``False``.
+    :param gradient_as_bucket_view: Whether to expose gradients as views of the communication buckets. Default: ``False``.
 
 
 DataParallelVQCLayer
