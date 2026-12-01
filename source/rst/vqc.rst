@@ -233,64 +233,6 @@ Simulator
 
         :param batchsize: Batch size.
 
-    .. py:method:: is_adjoint()
-
-        Returns whether the simulator is currently in adjoint gradient mode.
-
-        The adjoint mode is not set on the ``QMachine``: when the ``Module`` that contains the simulator is wrapped with ``pyvqnet.qnn.vqc.QuantumLayerAdjoint``, the wrapper switches the simulator to adjoint mode during each forward computation and switches it back to the automatic differentiation mode after the forward computation ends.
-
-        :return: ``True`` when it is in adjoint mode, ``False`` otherwise.
-
-        Example::
-
-            import pyvqnet
-            from pyvqnet import tensor
-            from pyvqnet.qnn.vqc import QMachine, QuantumLayerAdjoint, RX, RY, CNOT, MeasureAll
-            from pyvqnet.utils import set_random_seed
-
-            set_random_seed(42)
-
-
-            class QModel(pyvqnet.nn.Module):
-                def __init__(self):
-                    super().__init__()
-                    self.qm = QMachine(2)
-                    self.rx = RX(trainable=False, wires=0)
-                    self.ry = RY(trainable=True, wires=1)
-                    self.cnot = CNOT(wires=[0, 1])
-                    self.measure = MeasureAll(obs={"Z0": 1.0, "Z1": 1.0})
-                    self.adjoint_flags = []
-
-                def forward(self, x, *args, **kwargs):
-                    self.adjoint_flags.append(self.qm.is_adjoint())
-                    self.qm.reset_states(x.shape[0])
-                    self.rx(params=x, q_machine=self.qm)
-                    self.ry(q_machine=self.qm)
-                    self.cnot(q_machine=self.qm)
-                    return self.measure(q_machine=self.qm)
-
-
-            x = tensor.QTensor([[0.5]], requires_grad=True)
-            model = QModel()
-            model(x)
-            print(model.adjoint_flags, model.qm.is_adjoint())
-
-            x = tensor.QTensor([[0.5]], requires_grad=True)
-            adjoint_model = QuantumLayerAdjoint(model)
-            adjoint_model.train()
-            y = adjoint_model(x)
-            print(model.adjoint_flags, model.qm.is_adjoint())
-            y.backward()
-            print(y, x.grad)
-
-            # [False] False
-            # [False, True] False
-            #
-            # [[1.2884717]]
-            # <QTensor [1, 1] DEV_CPU float32>
-            # [[-0.7038953]]
-            # <QTensor [1, 1] DEV_CPU float32>
-
     .. py:method:: set_noise_seed(seed)
 
         Sets the random seed of the Monte Carlo sampling of the noise channels on this simulator (the branch drawn for each circuit).
