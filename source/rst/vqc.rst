@@ -208,8 +208,10 @@ Simulator
     .. code-block::
 
         from pyvqnet.qnn.vqc import QMachine, MeasureAll, ry
+        from pyvqnet import tensor
 
 
+        qm = QMachine(4)
         x = tensor.QTensor([[0.3], [1.2]], requires_grad=True)
         qm.reset_states(2)
         ry(q_machine=qm, wires=0, params=x)
@@ -219,11 +221,12 @@ Simulator
         print(x.grad)
 
         #
-        # [[0.9556],
-        #  [0.3618]]
+        # [[0.9553365],
+        #  [0.3623577]]
+        # <QTensor [2, 1] DEV_CPU float32> float32
         #
-        # [[-0.2954102],
-        #  [-0.9321289]]
+        # [[-0.2955202],
+        #  [-0.9320391]]
         # <QTensor [2, 1] DEV_CPU float32>
 
     .. py:method:: reset_states(batchsize)
@@ -1148,18 +1151,15 @@ u1
         u1(q_machine=qm, wires=1,params=QTensor([24.0]),)
         print(qm.states)
 
-        # [[[[1.+0.j 0.+0.j]
-        #     [0.+0.j 0.+0.j]]
-        #
-        #    [[0.+0.j 0.+0.j]
-        #     [0.+0.j 0.+0.j]]]
-        #
-        #
-        #   [[[0.+0.j 0.+0.j]
-        #     [0.+0.j 0.+0.j]]
-        #
-        #    [[0.+0.j 0.+0.j]
-        #     [0.+0.j 0.+0.j]]]]
+        # [[[[[1.+0.j,0.+0.j],
+        #     [0.+0.j,0.+0.j]],
+        #    [[0.+0.j,0.+0.j],
+        #     [0.+0.j,0.+0.j]]],
+        #   [[[0.+0.j,0.+0.j],
+        #     [0.+0.j,0.+0.j]],
+        #    [[0.+0.j,0.+0.j],
+        #     [0.+0.j,0.+0.j]]]]]
+        # <QTensor [1, 2, 2, 2, 2] DEV_CPU complex64>
 
 U1
 ---------------------------------------------------------------
@@ -3491,6 +3491,10 @@ VQC_HardwareEfficientAnsatz
 
     Example::
 
+        from pyvqnet.utils import set_random_seed
+        set_random_seed(42)
+        import numpy as np
+        np.random.seed(42)
         from pyvqnet.nn import Module,Linear,ModuleList
         from pyvqnet.qnn.vqc import VQC_HardwareEfficientAnsatz,RZZ,RZ
         from pyvqnet.qnn.vqc import Probability,QMachine
@@ -3524,9 +3528,10 @@ VQC_HardwareEfficientAnsatz
         y.backward()
         print(y)
 
-        # [[0.3075959 0.2315064 0.2491432 0.2117545]
-        #  [0.3075958 0.2315062 0.2491433 0.2117546]
-        #  [0.3075958 0.2315062 0.2491432 0.2117545]]
+        # [[0.5648382,0.1359332,0.1855411,0.1136878],
+        #  [0.5648379,0.1359332,0.1855411,0.1136878],
+        #  [0.5648382,0.1359332,0.1855411,0.1136879]]
+        # <QTensor [3, 4] DEV_CPU float32>
 
 VQC_BasicEntanglerTemplate
 -----------------------------------------
@@ -4310,10 +4315,15 @@ VQC_AllSinglesDoubles
                               hf_state = QTensor([1,1,0,0]), singles=[[0, 2], [1, 3]], doubles=[[0, 1, 2, 3]], wires=[0,1,2,3])
         print(qm.states)
 
-        # [ 0.        +0.j  0.        +0.j  0.        +0.j -0.23728043+0.j
-        #   0.        +0.j  0.        +0.j -0.27552837+0.j  0.        +0.j
-        #   0.        +0.j -0.12207296+0.j  0.        +0.j  0.        +0.j
-        #   0.9235152 +0.j  0.        +0.j  0.        +0.j  0.        +0.j]
+        # [[[[[ 0.       +0.j, 0.       +0.j],
+        #     [ 0.       +0.j,-0.2372804+0.j]],
+        #    [[ 0.       +0.j, 0.       +0.j],
+        #     [-0.2755284+0.j, 0.       +0.j]]],
+        #   [[[ 0.       +0.j,-0.122073 +0.j],
+        #     [ 0.       +0.j, 0.       +0.j]],
+        #    [[ 0.9235151+0.j, 0.       +0.j],
+        #     [ 0.       +0.j, 0.       +0.j]]]]]
+        # <QTensor [1, 2, 2, 2, 2] DEV_CPU complex64>
 
 
 VQC_BasisRotation
@@ -4360,11 +4370,11 @@ VQC_BasisRotation
 
         print(qm.states)
 
-        # [[[[ 0.3402686-0.0960063j  0.4140436-0.3069579j]
-        #    [ 0.1206574+0.1982292j  0.5662895-0.0949503j]]
+        # [[[[ 0.3402686-0.0960063j -0.0739484+0.1027842j]
+        #    [-0.3820386-0.3368758j -0.0613614+0.1073108j]]
         #
-        #   [[-0.1715559-0.1614315j  0.1624039-0.0598041j]
-        #    [ 0.0608986-0.1078906j -0.305845 +0.1773662j]]]]
+        #   [[-0.3145452+0.0242788j -0.4530545+0.1151677j]
+        #    [-0.3256218-0.18753j   -0.305845 +0.1773663j]]]]
 
 vqc_qft_add_to_register
 -------------------------------------
@@ -4641,13 +4651,14 @@ Quanvolution
 
         print(qlayer.m_para)
         print(qlayer.m_para.grad)
-        #[3, 4, 8, 8]
 
-        #[4.0270405,4.3587413,2.4935627,2.8155506,0.3314773,0.8889271,3.7357519, 0.9196261]
-        #<Parameter [8] DEV_CPU kfloat32>
-
-        #[ -0.2364242, -0.6942478, -8.445061 , -0.0558891, -0.       ,-49.498577 ,40.339344 , 40.339344 ]
-        #<QTensor [8] DEV_CPU kfloat32>
+        # [3, 4, 8, 8]
+        # [5.751012 ,2.590268 ,2.7844167,5.050164 ,4.2994714,2.5381439,4.2029495,
+        #  4.032881 ]
+        # <Parameter [8] DEV_CPU float32>
+        # [ 1.6297625, 2.2447221, 1.6297626, 1.6297625,68.52156  , 2.2447221,
+        #  -0.       , 0.935533 ]
+        # <QTensor [8] DEV_CPU float32>
 
 
 QDRL
@@ -4838,7 +4849,7 @@ QRLModel
         model = QRLModel(num_qubits=num_qubits, n_layers=2)
 
         batch_size = 3
-        x = QTensor([[1.1, 0.3, 1.2, 0.6], [0.2, 1.1, 0, 1.1], [1.3, 1.3, 0.3, 0.3]])
+        x = QTensor([[1, 0, 1, 0], [0, 1, 0, 1], [1, 1, 0, 0]])
         output = model(x)
         output.backward()
 
@@ -5218,25 +5229,22 @@ originir_to_vqc
         m =Exported_Model()
         print(m(2))
 
-        # from pyvqnet.nn import Module
+        # [2026-12-01 12:23:21,966] [INFO] [b.py:4:<module>] from pyvqnet.nn import Module
         # from pyvqnet.tensor import QTensor
         # from pyvqnet.qnn.vqc import *
         # class Exported_Model(Module):
-        #         def __init__(self, name=""):
-        #                 super().__init__(name)
-
-        #                 self.q_machine = QMachine(num_wires=3)
-        #                 self.H_0 = Hadamard(wires=1, use_dagger = False)
-
-        #         def forward(self, x, *args, **kwargs):
-        #                 x = self.H_0(q_machine=self.q_machine)
-        #                 return self.q_machine.states
-
-        # [[[[0.7071068+0.j 0.       +0.j]
-        #    [0.7071068+0.j 0.       +0.j]]
-
-        #   [[0.       +0.j 0.       +0.j]
-        #    [0.       +0.j 0.       +0.j]]]]
+        # 	def __init__(self, name=""):
+        # 		super().__init__(name)
+        # 		self.q_machine = QMachine(num_wires=3)
+        # 		self.H_0 = Hadamard(wires=1, use_dagger = False)
+        # 	def forward(self, x, *args, **kwargs):
+        # 		x = self.H_0(q_machine=self.q_machine)
+        # 		return self.q_machine.states
+        # [[[[0.7071068+0.j,0.       +0.j],
+        #    [0.7071068+0.j,0.       +0.j]],
+        #   [[0.       +0.j,0.       +0.j],
+        #    [0.       +0.j,0.       +0.j]]]]
+        # <QTensor [1, 2, 2, 2] DEV_CPU complex64>
 
 
 model_summary
@@ -8797,7 +8805,8 @@ vqc_uccsd
         exp = m(q_machine=qm)
         print(exp)
 
-        # [[0.963802]]
+        # [0.9637905]
+        # <QTensor [1] DEV_CPU float32>
 
 
 vqc_zfeaturemap
@@ -9353,6 +9362,13 @@ The action of a noise channel on the state is part of the automatic differentiat
     # Loss without noise
     print(2 * np.cos(theta))
 
+    # 0 1.6423771
+    # 5 -1.6083918
+    # 10 -1.7026367
+    # 15 -1.7158203
+    # 20 -1.7021484
+    # 3.1415927410125732
+    # -1.7099999999999935
     # -1.9999999999999925
 
 Measurement Results under Noise
@@ -9504,37 +9520,36 @@ get_noise_model
 Exact Density-Matrix Simulator
 ------------------------------------------------------------
 
-``pyvqnet.qnn.vqc.dm`` provides the exact density-matrix simulator: it evolves the density matrix directly, and the noise channels act as a whole through their superoperators, without sampling error. The package must be imported explicitly.
+``pyvqnet.qnn.vqc.dm`` provides the exact density-matrix simulator: it evolves the density matrix directly, and the noise channels act as a whole through their superoperators, without sampling error. The package must be imported explicitly: ``pyvqnet.qnn.vqc.dm.native`` is for the ``pyvqnet`` backend and ``pyvqnet.qnn.vqc.dm.torch`` for the ``torch`` backend (run ``pyvqnet.backends.set_backend("torch")`` first). Both export ``QMachine``, the quantum logic gates under the same names as ``pyvqnet.qnn.vqc``, and ``MeasureAll``, ``Probability``, ``Samples`` and ``QInfoMeasurement``. The noise channel functions are shared by both backends and are imported from ``pyvqnet.qnn.vqc``.
 
-* ``pyvqnet.qnn.vqc.dm.native``: the ``QMachine`` of the ``pyvqnet`` backend (alias ``DensityMatrixQMachine``); it also re-exports the functions and modules of the quantum logic gates (``ry``, ``CNOT``, etc.) together with ``MeasureAll``, ``Probability``, ``Samples`` and ``QInfoMeasurement``.
-* ``pyvqnet.qnn.vqc.dm.torch``: the exports with the same names for the ``torch`` backend; ``pyvqnet.backends.set_backend("torch")`` must be executed before use.
-* The noise channel functions (``depolarizing``, etc.) are shared by both backends and are imported from ``pyvqnet.qnn.vqc``.
-
-The simulator's ``states`` is the density matrix ``rho`` of shape ``[batch, 2**n, 2**n]``: the row index is the ket side and the column index is the bra side. ``reset_states(batchsize)`` resets it to ``|0...0><0...0|`` and copies it ``batchsize`` times. As on the state-vector simulator, the batch dimension is for batched data (each sample may have its own angles); noise no longer needs trajectories, so ``batch`` no longer stands for the number of trajectories.
-
-The simulator has two execution paths:
-
-* Gate-by-gate execution: the logic gates are applied one by one as ``rho -> U rho U^\dagger``, and the gradients are computed with ordinary automatic differentiation (``backward()``). This is the path taken when the model is run directly.
-
-The state contains ``4**n`` complex elements. There is no fixed upper limit on the number of qubits; it is limited only by memory: with ``complex64``, each sample takes about 0.5 MB for ``n = 8``, about 134 MB for ``n = 12`` and about 2 GB for ``n = 14``.
-
-QMachine (pyvqnet backend)
+QMachine
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:class:: pyvqnet.qnn.vqc.dm.native.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
 
----------------------------------------------------------------
-
-
-    Exact density-matrix simulator of the ``pyvqnet`` backend. ``pyvqnet.qnn.vqc.dm.native.DensityMatrixQMachine`` is an alias of it. Its ``states`` property is the density matrix of shape ``[batch, 2**num_wires, 2**num_wires]``.
+    The exact density-matrix simulator; ``pyvqnet.qnn.vqc.dm.native.DensityMatrixQMachine`` is an alias of it. ``states`` is the density matrix of shape ``[batch, 2**num_wires, 2**num_wires]``. As on the state-vector simulator, the batch dimension holds batched data and each sample may have its own angles.
 
     .. note::
 
-        As with the state-vector simulator, ``reset_states(batchsize)`` must be called before running a complete quantum circuit each time. The density matrix takes no part in the saving and loading of ``state_dict``.
+        ``reset_states(batchsize)`` must be called before running a complete quantum circuit each time. The density matrix takes no part in the saving and loading of ``state_dict``.
 
     :param num_wires: Number of qubits.
     :param dtype: Data type used for the computation: ``pyvqnet.kcomplex64`` (the default) or ``pyvqnet.kcomplex128``, which correspond to a parameter precision of ``pyvqnet.kfloat32`` and ``pyvqnet.kfloat64`` respectively.
-    :param save_ir: Whether to save OriginIR. Default: False. Gates that are executed gate by gate are not written to OriginIR or ``op_history``, so this switch only produces the ``QINIT``/``CREG`` header.
+    :param save_ir: Whether to save OriginIR. Default: False. A density-matrix circuit runs gate by gate, so only the ``QINIT``/``CREG`` header is produced.
     :return: The exact density-matrix simulator.
+
+    Other interfaces on this simulator:
+
+    * The quantum logic gates of ``pyvqnet.qnn.vqc``, ``MeasureAll``, ``Probability``, ``Samples`` and ``QInfoMeasurement`` are used as on the state-vector simulator. The measurements return exact values and leave ``states`` unchanged; ``Samples`` draws from the distribution.
+    * The noise channel functions (``depolarizing`` etc.) apply the exact map of the channel, so no trajectories are needed; ``readout(..., at_measurement=True)`` is applied to the state at the measurement boundary. ``NoiseModel`` is available as well.
+    * The logic gates and the noise channels are part of the automatic differentiation graph, so calling ``backward()`` on the output gives the exact gradient. Adjoint gradients are available only through ``QuantumLayerAdjoint``.
+
+    Unsupported operations:
+
+    * The ``fused_*`` fused gates: they raise ``FusedKernelUnavailable``. Use the standard quantum logic gate interfaces instead.
+    * ``ShadowExpval`` and ``DerandomizedShadowExpval``: they raise ``ValueError``.
+    * Enabling adjoint mode manually, and logic gates and noise channels in define mode (``set_just_defined(True)``): they raise ``ValueError``.
+    * Tensor-network mode, qubit-reorder (distributed) mode and distributed communication: they raise ``ValueError``.
 
     Example::
 
@@ -9547,15 +9562,14 @@ QMachine (pyvqnet backend)
 
         # True
 
-        qm = QMachine(2)                         # Exact density-matrix simulator
+        qm = QMachine(2)
         qm.reset_states(3)
-        # [batch, 2**n, 2**n]
-        print(qm.states.shape, qm.states.dtype)
+        print(qm.states.shape, qm.states.dtype)       # [batch, 2**n, 2**n]
 
         # [3, 4, 4] complex64
 
         ry(q_machine=qm, wires=0, params=np.pi / 2)
-        cnot(q_machine=qm, wires=[0, 1])         # Bell state
+        cnot(q_machine=qm, wires=[0, 1])
         print(np.round(qm.states.to_numpy()[0], 4))
 
         # [[0.5+0.j 0. +0.j 0. +0.j 0.5+0.j]
@@ -9574,8 +9588,7 @@ QMachine (pyvqnet backend)
         # [0.49999997 0.         0.         0.49999997]
 
         set_random_seed(11)
-        samples = Samples(wires=[0, 1], shots=4)(q_machine=qm)
-        # [batch, shots, len(wires)]
+        samples = Samples(wires=[0, 1], shots=4)(q_machine=qm)   # [batch, shots, len(wires)]
         print(samples.shape)
 
         # [3, 4, 2]
@@ -9587,204 +9600,28 @@ QMachine (pyvqnet backend)
         #  [0 0]
         #  [1 1]]
 
-        # The reduced state of qubit 0 is the maximally mixed state, with purity 0.5
         print(QInfoMeasurement("purity", wires=[0])(q_machine=qm).to_numpy())
 
         # [0.49999994 0.49999994 0.49999994]
 
-Quantum Gates and Encodings on the Density-Matrix Simulator
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    Noise channels and gradients::
 
-The quantum logic gate interfaces in ``pyvqnet.qnn.vqc`` (both the function form and the module form) can be applied directly to the exact density-matrix simulator, where they evolve the state as ``rho -> U rho U^\dagger``; ``use_dagger`` and per-sample angles work as well. Amplitude encoding (for example ``VQC_AmplitudeEmbedding``) writes the amplitudes of the pure state as ``|psi><psi|``.
+        import pyvqnet
+        from pyvqnet.qnn.vqc import MeasureAll, depolarizing, ry
+        from pyvqnet.qnn.vqc.dm.native import QMachine
+        from pyvqnet.tensor import QTensor, tensor
 
-Measurements on the Density-Matrix Simulator
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-* ``MeasureAll(obs, name="")`` returns the exact expectation of the Pauli sum, with shape ``[batch, 1]`` (``obs`` is a dictionary) or ``[batch, len(obs)]`` (``obs`` is a list). ``Z`` terms are computed directly from the diagonal elements of ``rho``, and ``X``/``Y`` terms from the marginal probabilities after the diagonalizing rotations; ``rho`` is left unchanged by the measurement.
-* ``Probability(wires, name="")`` returns the joint marginal probabilities of the diagonal of ``rho``, with shape ``[batch, 2**len(wires)]``.
-* ``Samples(wires=None, obs=None, shots=1, name="")`` samples from the distribution of the diagonal elements, with shape ``[batch, shots, len(wires)]``; its random numbers are likewise controlled by ``pyvqnet.utils.set_random_seed``.
-* For ``QInfoMeasurement(quantity, wires=None, obs=None, name="")``, the quantities ``"purity"``, ``"entropy"``, ``"mutual_info"``, ``"variance"``, ``"meyer_wallach"`` and ``"expectation"`` all read the density matrix directly, and ``"expectation"`` computes ``Tr(M rho)``.
-* ``ShadowExpval`` and ``DerandomizedShadowExpval`` are built on pure-state sampling and raise ``ValueError`` on the density-matrix simulator.
-
-The following example applies a depolarizing channel to one qubit of a Bell state to obtain a mixed state, and then reads off several quantum information quantities.
-
-.. code-block::
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet.qnn.vqc import QInfoMeasurement, depolarizing
-    from pyvqnet.qnn.vqc.dm.native import QMachine, ry, cnot, hadamard
-    from pyvqnet.tensor import QTensor
-
-    qm = QMachine(2, dtype=pyvqnet.kcomplex128)
-    qm.reset_states(1)
-    ry(q_machine=qm, wires=0, params=np.pi / 2)
-    cnot(q_machine=qm, wires=[0, 1])               # Bell state
-    depolarizing(q_machine=qm, wire=1, p=0.3)      # Mixed state: 0.7 |Bell><Bell| + 0.3 I/4
-    print(QInfoMeasurement("purity", wires=[0, 1])(q_machine=qm).to_numpy())
-
-    # [[0.6175]]
-    print(0.7 ** 2 + 2 * 0.7 * 0.3 / 4 + 0.3 ** 2 / 4)
-
-    # 0.6174999999999999
-
-    # Natural logarithm
-    print(QInfoMeasurement("entropy", wires=[0])(q_machine=qm).to_numpy())
-
-    # [0.69314718]
-    print(QInfoMeasurement("mutual_info", wires=([0], [1]))(q_machine=qm).to_numpy())
-
-    # [0.60594276]
-
-    qm = QMachine(2, dtype=pyvqnet.kcomplex128)
-    qm.reset_states(1)
-    hadamard(q_machine=qm, wires=0)
-    Z = QTensor(np.diag([1.0, -1.0]), dtype=pyvqnet.kcomplex128)
-    print(QInfoMeasurement("expectation", obs={"wires": [0], "observables": Z})(q_machine=qm).to_numpy())
-
-    # [[0.]]
-    print(QInfoMeasurement("variance", wires=[0], obs=Z)(q_machine=qm).to_numpy())
-
-    # [[1.]]
-
-Noise Channels on the Density-Matrix Simulator
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-The noise channel functions are the same as on the state-vector simulator (``depolarizing``, ``amplitude_damping``, ``phase_damping``, ``decoherence``, ``bit_flip``, ``readout``), but on the density matrix they apply the exact map of the channel: the superoperator ``S = sum_k K_k ⊗ conj(K_k)`` is first built from the Kraus operators (cached by backend, channel name, strength, data type and device), and ``S`` is then applied to ``vec(rho)`` as a 4x4 matrix on the two qubits ``{wire, wire + num_wires}``. The ``batch`` dimension therefore needs no trajectories; the measurement results are the exact noisy expectations, and the gradients with respect to ``rho`` are exact as well.
-
-The exact value is compared below with the sampled results of the state-vector simulator.
-
-.. code-block::
-
-    import numpy as np
-    from pyvqnet.qnn.vqc import QMachine as StateVectorQMachine, MeasureAll, depolarizing, ry
-    from pyvqnet.qnn.vqc.dm.native import QMachine
-
-    theta, p = 0.7, 0.2
-
-    # Exact density matrix: the channel acts as a whole through its superoperator, without sampling error
-    qm = QMachine(1)
-    qm.reset_states(1)
-    ry(q_machine=qm, wires=0, params=theta)
-    depolarizing(q_machine=qm, wire=0, p=p)
-    print(MeasureAll(obs={"Z0": 1.0})(q_machine=qm).to_numpy())
-
-    # [[0.6118738]]
-
-    # State-vector simulator: each sample is one trajectory, and the average over the trajectories is taken
-    for trajectories in (200, 2000, 20000):
-        sv = StateVectorQMachine(1)
-        sv.set_noise_seed(11)
-        sv.reset_states(trajectories)
-        ry(q_machine=sv, wires=0, params=theta)
-        depolarizing(q_machine=sv, wire=0, p=p)
-        print(MeasureAll(obs={"Z0": 1.0})(q_machine=sv).to_numpy().mean())
-
-    # 0.6042252
-    # 0.61569786
-    # 0.6151625
-
-    # Exact value
-    print((1 - p) * np.cos(theta))
-
-    # 0.6118737498275908
-
-``readout(..., at_measurement=True)`` is not folded on the density-matrix simulator: every measurement applies it to the state at the measurement boundary as an exact channel. ``NoiseModel`` is also available with gate-by-gate execution.
-
-.. code-block::
-
-    import numpy as np
-    from pyvqnet.qnn.vqc import (MeasureAll, Probability, depolarizing, amplitude_damping,
-                                  bit_flip, readout, ry, x)
-    from pyvqnet.qnn.vqc.dm.native import QMachine
-
-    theta, p, gamma = 0.7, 0.2, 0.3
-    M = ((0.9, 0.1), (0.3, 0.7))
-
-
-    def z_after(channel):
-        qm = QMachine(1)
-        qm.reset_states(1)
-        ry(q_machine=qm, wires=0, params=theta)
-        channel(qm)
-        return MeasureAll(obs={"Z0": 1.0})(q_machine=qm).to_numpy()[0, 0]
-
-
-    print(z_after(lambda qm: depolarizing(q_machine=qm, wire=0, p=p)), (1 - p) * np.cos(theta))
-
-    # 0.6118738 0.6118737498275908
-    print(z_after(lambda qm: amplitude_damping(q_machine=qm, wire=0, gamma=gamma)),
-          np.cos(theta / 2) ** 2 + (2 * gamma - 1) * np.sin(theta / 2) ** 2)
-
-    # 0.8353895 0.8353895310991419
-    print(z_after(lambda qm: bit_flip(q_machine=qm, wire=0, p=p)), (1 - 2 * p) * np.cos(theta))
-
-    # 0.45890525 0.4589053123706931
-    print(z_after(lambda qm: readout(q_machine=qm, wire=0, matrix=M)),
-          np.cos(theta / 2) ** 2 * (M[0][0] - M[0][1]) + np.sin(theta / 2) ** 2 * (2 * M[1][0] - 1))
-
-    # 0.6589054 0.6589053123706932
-
-    # A deferred readout is applied as an exact channel at the measurement boundary on the density matrix
-    qm = QMachine(1)
-    qm.reset_states(1)
-    x(q_machine=qm, wires=0)
-    readout(q_machine=qm, wire=0, matrix=M, at_measurement=True)
-    print(Probability(wires=[0])(q_machine=qm).to_numpy())
-
-    # [[0.3 0.7]]
-
-    # The state has changed: 0.3|0><0| + 0.7|1><1|
-    print(np.round(qm.states.to_numpy()[0].real, 4))
-
-    # [[0.3 0. ]
-    #  [0.  0.7]]
-
-Gradients on the Density-Matrix Simulator
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-With gate-by-gate execution, gates and channels are all in the automatic differentiation graph, so calling ``backward()`` directly on the output gives the exact gradient.
-
-.. code-block::
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet.qnn.vqc import MeasureAll, depolarizing
-    from pyvqnet.qnn.vqc.dm.native import QMachine, ry
-    from pyvqnet.tensor import QTensor, tensor
-
-
-    def noisy_z(theta):
+        theta = QTensor([[0.7]], dtype=pyvqnet.kfloat64, requires_grad=True)
         qm = QMachine(1, dtype=pyvqnet.kcomplex128)
         qm.reset_states(1)
         ry(q_machine=qm, wires=0, params=theta)
         depolarizing(q_machine=qm, wire=0, p=0.2)
-        return MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
+        z = MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
+        print(z.to_numpy())
 
+        # [[0.61187375]]
 
-    theta = QTensor([[0.7]], dtype=pyvqnet.kfloat64, requires_grad=True)
-    y = noisy_z(theta)
-    tensor.sums(y).backward()
-    print(theta.grad.to_numpy())
+        tensor.sums(z).backward()
+        print(theta.grad.to_numpy())
 
-    # [[-0.51537415]]
-
-    step = 1e-5                            # Central-difference reference
-    up = noisy_z(QTensor([[0.7 + step]], dtype=pyvqnet.kfloat64)).to_numpy()
-    down = noisy_z(QTensor([[0.7 - step]], dtype=pyvqnet.kfloat64)).to_numpy()
-    print((up - down) / (2 * step))
-
-    # [[-0.51537415]]
-    print(-(1 - 0.2) * np.sin(0.7))
-
-    # -0.5153741497901528
-
-Adjoint gradients of the density-matrix simulator are available only through ``QuantumLayerAdjoint``; do not enable adjoint mode manually.
-
-Unsupported Operations on the Density-Matrix Simulator
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-* The ``fused_*`` fused gates: they are written for the layout of state vectors and raise ``FusedKernelUnavailable`` when called, leaving the state of the simulator unchanged. Use the standard logic gate interfaces instead.
-* ``ShadowExpval`` and ``DerandomizedShadowExpval``: raise ``ValueError``.
-* Enabling adjoint mode directly (``reset_states`` raises ``ValueError``), and logic gates and noise channels in define mode (``set_just_defined(True)``), which raise ``ValueError`` when called.
-* Tensor-network mode, qubit-reorder (distributed) mode and distributed communication: ``reset_states`` raises ``ValueError``.
+        # [[-0.51537415]]
