@@ -5061,80 +5061,17 @@ DataParallelVQCAdjointLayer
 DataParallelVQCLayer
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.distributed.DataParallelVQCLayer(Comm_OP, vqc_module, name="", use_bucket_cpp_allreduce=True, bucket_bytes_cap=25*1024*1024, first_bucket_bytes_cap=1024*1024, find_unused_parameters=False, gradient_as_bucket_view=False)
+.. py:class:: pyvqnet.distributed.DataParallelVQCLayer(Comm_OP, vqc_module, name="", bucket_bytes_cap=25*1024*1024, first_bucket_bytes_cap=1024*1024, find_unused_parameters=False, gradient_as_bucket_view=False)
 
-    A module that trains a variational quantum circuit with distributed data parallelism and computes gradients with automatic differentiation. ``vqc_module`` is a VQC module with ``forward()``; each process holds an identical copy of the model and processes its own data shard (the data has to be split by the user before ``forward`` is called). During backpropagation, the gradients of the processes are combined by an all-reduce (MEAN semantics: the gradients are divided by the number of processes before being summed).
+    Trains a VQC with data parallelism and computes gradients by automatic differentiation. Each process holds the same model and processes its own data shard; gradients are all-reduced with MEAN semantics.
 
-    :param Comm_OP: Communication controller that sets up the distributed environment.
-    :param vqc_module: VQC module with forward(). Make sure qmachine is configured correctly.
-    :param name: Name of the module. Default: empty string.
-    :param use_bucket_cpp_allreduce: Whether to use the C++ bucketed all-reduce implementation. Must currently be True. Passing False raises NotImplementedError because the legacy per-parameter all-reduce has been removed. Default: True.
-    :param bucket_bytes_cap: Maximum size of a gradient bucket in bytes. Default: 25*1024*1024.
-    :param first_bucket_bytes_cap: Maximum size of the first gradient bucket in bytes. Default: 1024*1024.
-    :param find_unused_parameters: Whether to find unused parameters in the autograd graph. Default: False.
-    :param gradient_as_bucket_view: Whether to expose gradients as views into the communication buckets. Default: False.
-    :return: A module that can compute quantum circuits.
-
-    Example::
-
-        # Single-process run: vqnetrun --nproc_per_node 1 python xxx.py
-        # Multi-process run: vqnetrun --nproc_per_node 2 python xxx.py
-
-        import pyvqnet
-        from pyvqnet.device import DEV_GPU_0
-        from pyvqnet.distributed import CommController, DataParallelVQCLayer
-        from pyvqnet.nn import Module
-        from pyvqnet.qnn.vqc import MeasureAll, QMachine, cnot, rx, rz
-        from pyvqnet.tensor import tensor
-
-
-        class QModel(Module):
-            def __init__(self, num_wires, num_layer, dtype):
-                super(QModel, self).__init__()
-                self.qm = QMachine(num_wires, dtype=dtype)
-                self.measure = MeasureAll(obs={"Z0": 1})
-                self.n = num_wires
-                self.l = num_layer
-
-            def forward(self, param, *args, **kwargs):
-                n = self.n
-                l = self.l
-                qm = self.qm
-                qm.reset_states(param.shape[0])
-                for j in range(l):
-                    cnot(qm, wires=[j, (j + 1) % l])
-                    for i in range(n):
-                        rx(qm, i, param[:, 3 * n * j + i])
-                    for i in range(n):
-                        rz(qm, i, param[:, 3 * n * j + i + n])
-                    for i in range(n):
-                        rx(qm, i, param[:, 3 * n * j + i + 2 * n])
-                return self.measure(qm)
-
-
-        n = 4
-        b = 4
-        l = 2
-
-        input = tensor.ones([b, 3 * n * l])
-
-        Comm = CommController("nccl")
-
-        input = input.toGPU(Comm.get_local_rank() + DEV_GPU_0)
-        input.requires_grad = True
-        qunatum_model = QModel(num_wires=n, num_layer=l, dtype=pyvqnet.kcomplex64)
-        qunatum_model.toGPU(Comm.get_local_rank() + DEV_GPU_0)
-
-        layer = DataParallelVQCLayer(
-            Comm,
-            qunatum_model,
-        )
-        y = layer(input)
-        y.backward()
-        print("rank", Comm.get_local_rank(), "y.shape", tuple(y.shape), "x.grad.shape", tuple(input.grad.shape))
-
-
-        # rank 0 y.shape (4, 1) x.grad.shape (4, 24)
+    :param Comm_OP: Communications controller that sets up the distributed environment.
+    :param vqc_module: VQC module with ``forward()`` and a correctly set qmachine.
+    :param name: Module name. Default: empty string.
+    :param bucket_bytes_cap: Maximum bucket size in bytes. Default: ``25*1024*1024``.
+    :param first_bucket_bytes_cap: Maximum size of the first bucket in bytes. Default: ``1024*1024``.
+    :param find_unused_parameters: Whether to search for parameters unused in the autograd graph. Default: ``False``.
+    :param gradient_as_bucket_view: Whether to expose gradients as views of the communication buckets. Default: ``False``.
 
 
 vqc_to_originir_list
