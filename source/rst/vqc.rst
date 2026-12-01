@@ -5850,156 +5850,6 @@ QNSPSAOptimizer
         # argmin of mean_b cos(x_b + theta) = 2.4915926178270063
 
 
-Trainability Diagnostics
----------------------------------------------------------------
-
-``pyvqnet.qnn.vqc.diagnostics`` measures the variance of the gradients over a series of random initializations and noise settings, to tell whether a variational quantum circuit will hit a barren plateau. For each configuration point it computes the gradient of every rotation-gate parameter with the parameter-shift rule (shift :math:`\pm\pi/2`), and the cost is the global magnetization :math:`(1/n)\sum_i \langle Z_i\rangle`; with noise, the average is taken over several Monte-Carlo trajectories for each seed.
-
-.. py:data:: pyvqnet.qnn.vqc.diagnostics.ANSATZE
-
-    A tuple with the names of the built-in ansatzes: ``("hardware_efficient", "strongly_entangling")``. Each layer of ``"hardware_efficient"`` is a row of ``RY`` gates followed by a ``CNOT`` ring; each layer of ``"strongly_entangling"`` is a row of ``RY`` gates followed by a ``CNOT`` ring, and then a row of ``RZ`` gates followed by a ``CZ`` ring. The number of parameters per layer is ``n_qubits`` and ``2 * n_qubits`` respectively.
-
-.. py:data:: pyvqnet.qnn.vqc.diagnostics.RISK_SLOPE_HIGH
-
-    Maximum width slope for high risk, ``-3.0``.
-
-.. py:data:: pyvqnet.qnn.vqc.diagnostics.RISK_VARIANCE_HIGH
-
-    Maximum gradient variance for high risk, ``1e-3``.
-
-.. py:data:: pyvqnet.qnn.vqc.diagnostics.RISK_SLOPE_MEDIUM
-
-    Maximum width slope for medium risk, ``-1.5``.
-
-.. py:data:: pyvqnet.qnn.vqc.diagnostics.RISK_VARIANCE_MEDIUM
-
-    Maximum gradient variance for medium risk, ``1e-2``.
-
-    ``summarize_trainability`` uses these four thresholds to label the risk: the label is ``"high"`` when the least-squares slope of ``log(mean gradient variance)`` against ``log(number of qubits)`` does not exceed ``RISK_SLOPE_HIGH`` or the mean gradient variance is below ``RISK_VARIANCE_HIGH``; it is ``"medium"`` when the slope does not exceed ``RISK_SLOPE_MEDIUM`` or the mean gradient variance is below ``RISK_VARIANCE_MEDIUM``; otherwise it is ``"low"``.
-
-
-.. py:class:: pyvqnet.qnn.vqc.diagnostics.TrainabilityConfig(ansatz, n_qubits, depth, noise, strength, trajectories, seeds, dtype=pyvqnet.kcomplex64, device=pyvqnet.DEV_CPU)
-
-    One configuration point of the scan matrix (an immutable dataclass). The seeds determine both the values of the parameter initialization and the random sequences of the noise.
-
-    :param ansatz: Name of the ansatz; must be one of ``ANSATZE``.
-    :param n_qubits: Number of qubits, a positive integer.
-    :param depth: Number of layers, a positive integer.
-    :param noise: Noise channel, ``None`` or ``"depolarizing"``. With noise, a depolarizing channel is applied to every qubit after each layer.
-    :param strength: Noise strength, in the range ``[0, 1]``; must be 0 when ``noise`` is ``None``.
-    :param trajectories: Number of Monte-Carlo trajectories per parameter point, a positive integer.
-    :param seeds: Tuple of random seeds; must not be empty.
-    :param dtype: ``pyvqnet.kcomplex64`` or ``pyvqnet.kcomplex128``. Default: ``pyvqnet.kcomplex64``.
-    :param device: Device to run on. Default: ``pyvqnet.DEV_CPU``.
-    :return: A configuration object. A ``ValueError`` is raised when a value is not valid.
-
-.. py:function:: pyvqnet.qnn.vqc.diagnostics.quick_trainability_config(ansatz, seeds=(0, 1, 2))
-
-    Return a configuration for a quick check: 4 qubits, depth 1, no noise and 32 trajectories per seed.
-
-    :param ansatz: Name of the ansatz, one of ``ANSATZE``.
-    :param seeds: Tuple of random seeds. Default: ``(0, 1, 2)``.
-    :return: A ``TrainabilityConfig`` object.
-
-.. py:function:: pyvqnet.qnn.vqc.diagnostics.gradient_samples(cfg, samples_per_seed=1)
-
-    Compute parameter-shift gradient samples for one configuration. For each seed, parameter points are drawn uniformly from :math:`[0, 2\pi)` with ``numpy.random.default_rng(seed)``; each parameter point has :math:`P` parameters (:math:`P` is the number of parameters of the ansatz), and the number of parameter points is ``samples_per_seed / P`` rounded up.
-
-    :param cfg: A ``TrainabilityConfig`` object.
-    :param samples_per_seed: Number of gradient coefficients needed per seed, a positive integer. Default: 1.
-    :return: A ``numpy`` array of shape ``[number of parameter points * P, number of seeds]``.
-
-.. py:function:: pyvqnet.qnn.vqc.diagnostics.scan_trainability(configs, samples_per_seed=1, bootstrap_replicates=200)
-
-    Run every configuration in turn and return the per-seed gradient-variance records.
-
-    :param configs: An iterable of ``TrainabilityConfig``; must not be empty.
-    :param samples_per_seed: Number of gradient coefficients per seed; rounded up to whole parameter points. Default: 1.
-    :param bootstrap_replicates: Number of bootstrap resamples used to compute the relative standard error (``rse``) of the variance. Default: 200.
-
-.. py:function:: pyvqnet.qnn.vqc.diagnostics.summarize_trainability(rows)
-
-    Summarize the per-seed records into statistics, one group per configuration, and into recommendations for improvement.
-
-    :param rows: The list returned by ``scan_trainability``; every item must contain ``grad_variance``.
-    :return: A dictionary with the keys ``variance_means`` (the ``grad_variance`` of all records), ``configs``, ``recommendations`` and ``risk_thresholds`` (the four risk thresholds). Each item of ``configs`` contains ``ansatz``, ``n_qubits``, ``depth``, ``noise``, ``strength``, ``trajectories``, ``seeds``, ``seed_variances``, ``mean_grad_variance``, ``std_grad_variance``, ``ci95``, ``ci95_half_width``, ``rse_mean``, ``rse_max``, ``n_points_mean``, ``effective_n_mean``, ``grad_variance_mean_marginal_mean``, ``grad_kurtosis_excess_mean``, ``slope_vs_width`` and ``risk``. Each item of ``recommendations`` contains ``id``, ``action`` and ``evidence``, where ``id`` is ``cap_width``, ``cap_depth``, ``noise_budget``, ``start_config``, ``seed_precision`` or ``risk_summary``.
-
-.. py:function:: pyvqnet.qnn.vqc.diagnostics.write_report(results, path)
-
-    Write the result of ``summarize_trainability`` (optionally with ``rows`` and ``metadata`` attached) to the JSON file ``path``, and write a Markdown report with the same name (extension ``.md``) in the same directory.
-
-    :param results: A dictionary; it must contain non-empty ``configs`` and ``recommendations``.
-    :param path: Path of the output JSON file; a missing directory is created.
-    :return: None.
-
-.. code-block::
-
-    from dataclasses import replace
-
-    from pyvqnet.qnn.vqc.diagnostics import (
-        ANSATZE,
-        RISK_SLOPE_HIGH,
-        RISK_VARIANCE_HIGH,
-        TrainabilityConfig,
-        gradient_samples,
-        quick_trainability_config,
-        scan_trainability,
-        summarize_trainability,
-        write_report,
-    )
-
-    # 1. Quick configuration: 4 qubits, depth 1, no noise, 32 trajectories
-    print(ANSATZE)
-    print(quick_trainability_config("hardware_efficient", seeds=(0, 1)))
-
-    # 2. Scan matrix: 2 ansatzes x 2 widths, 2 random seeds per ansatz
-    configs = []
-    for ansatz in ANSATZE:
-        for width in (4, 6):
-            configs.append(replace(quick_trainability_config(ansatz, seeds=(0, 1)), n_qubits=width))
-    rows = scan_trainability(configs, samples_per_seed=64)
-    print(len(rows), sorted(rows[0]))
-
-    # 3. Summarize every configuration and give recommendations
-    summary = summarize_trainability(rows)
-    for config in summary["configs"]:
-        print(config["ansatz"], config["n_qubits"], f"{config['mean_grad_variance']:.6g}",
-              config["risk"], f"{config['slope_vs_width']:.3f}")
-    for recommendation in summary["recommendations"]:
-        print(recommendation["id"], ":", recommendation["action"])
-
-    # 4. Write the JSON and Markdown reports
-    results = dict(summary)
-    results["rows"] = rows
-    write_report(results, "out/trainability_report.json")
-
-    # 5. Get the gradient samples alone: shape [n_points * P, number of seeds]
-    samples = gradient_samples(quick_trainability_config("hardware_efficient", seeds=(0,)))
-    print(samples.shape)
-
-    # 6. Custom configuration: with depolarizing noise
-    noisy = TrainabilityConfig(ansatz="hardware_efficient", n_qubits=4, depth=2,
-                               noise="depolarizing", strength=0.05, trajectories=128,
-                               seeds=(0, 1, 2))
-    print(noisy)
-    print(RISK_SLOPE_HIGH, RISK_VARIANCE_HIGH)
-
-
-    # ('hardware_efficient', 'strongly_entangling')
-    # 8 ['ansatz', 'depth', 'effective_n', 'grad_kurtosis_excess', 'grad_variance', 'grad_variance_mean_marginal', 'mean_gradient', 'n_coefficients', 'n_parameters', 'n_points', 'n_qubits', 'noise', 'rse', 'samples_per_seed', 'seed', 'strength', 'trajectories']
-    # hardware_efficient 4 0.0168729 medium -2.171
-    # hardware_efficient 6 0.00699567 medium -2.171
-    # strongly_entangling 4 0.00654054 medium -1.358
-    # strongly_entangling 6 0.00377074 medium -1.358
-    # cap_width : Cap hardware_efficient circuits at depth 1 to n_qubits <= 4: the gradient variance falls 2.4x from width 4 to 6 (log-log slope -2.17).
-    # start_config : Start training from hardware_efficient n=4 depth=1 noise=none trajectories=32: it has the largest measured mean gradient variance (0.01687).
-    # seed_precision : Treat the seed mean as resolved to +/-368.8% on average; add seeds or --samples-per-seed before comparing sub-10% differences.
-    # risk_summary : 0 of 4 measured configurations are high risk; the smallest gradient variance is 0.003771 at strongly_entangling n=6 depth=1 noise=none trajectories=32.
-    # (4, 1)
-    # -3.0 0.001
-
-``pyvqnet.qnn.vqc.diagnostics`` also provides the command-line script ``pyVQNet/examples/qml_alg/trainability_report.py`` that generates the full report (``--quick`` uses a small-scale matrix).
-
 .. _benchmarks:
 
 Quantum Machine Learning Batch Data Training Benchmarks
@@ -9749,183 +9599,42 @@ Measurement Results under Noise
 Noise Models
 ============================================================
 
-A noise model installs a set of channel rules on a simulator; the engine then applies the channels automatically after matching logic gates (``after_gate``) and before each measurement (``before_measurement``), which is bit-for-bit equivalent to calling the channel functions manually at the same positions. A simulator has at most one installed model. The classes and functions in this section are imported from ``pyvqnet.qnn.vqc.common.noise_model``.
-
-The channels available in a model are ``depolarizing``, ``decoherence``, ``bit_flip`` and ``readout``.
-
-.. warning::
-
-    Models rely on the execution path that injects channels gate by gate. A tensor-network simulator cannot use an enabled model. State-vector and density-matrix simulators support models; on a CUDA state-vector simulator an enabled model keeps the gates off the C++ recorder, so they run one by one. The ``fused_*`` fused gates do not go through the gate-by-gate injection entry point; calling them on a simulator with an enabled model raises ``RuntimeError``.
+A noise model installs one rule set on a ``QMachine``; at most one model is installed, and the rules run after matching gates or before measurements. The available channels are ``depolarizing``, ``decoherence``, ``bit_flip`` and ``readout``.
 
 NoiseRule
 ---------------------------------------------------------------
 
 .. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseRule(channel, params, gate_names=("*",), qubits=("*",), position="after_gate")
 
-    A channel rule: it applies one channel to the logic gates it matches (``position="after_gate"``) or to the measurements it matches (``position="before_measurement"``). It is an immutable dataclass.
-
-    :param channel: Channel name: ``"depolarizing"``, ``"decoherence"``, ``"bit_flip"`` or ``"readout"``.
-    :param params: Dictionary of the strength parameters of the channel; the keys must match the channel exactly: ``{"p"}`` for ``depolarizing`` and ``bit_flip``, ``{"T1", "T2", "gate_time"}`` for ``decoherence``, and ``{"matrix"}`` for ``readout``.
-    :param gate_names: Names of the logic gates to match, either a string or a sequence of strings; ``"*"`` (the default) matches all gates, and the comparison is case-insensitive.
-    :param qubits: Qubits to match: an integer, ``"*"``, or a sequence of integers and ``"*"``; ``"*"`` (the default) matches all qubits.
-    :param position: Position of the rule: ``"after_gate"`` (the default) or ``"before_measurement"``.
-
-    Validation happens in the constructor: an unsupported channel or position, a missing or unknown key in ``params``, an out-of-range strength parameter, or a ``gate_names`` or ``qubits`` of the wrong type all raise ``ValueError``. After construction, ``gate_names`` is stored as a lower-case tuple, ``qubits`` is stored as a tuple, and the numbers in ``params`` are stored as floats.
-
-    An ``after_gate`` rule is applied after each logic gate is executed: when the rule's ``gate_names`` matches the gate, then for every qubit the gate involves, the channel is applied to that qubit if ``qubits`` matches it too. Gates in define mode and the diagonalizing rotation gates inserted when an X/Y component is measured do not trigger rules.
-
-    A ``before_measurement`` rule is applied once before each measurement, on the measured qubits: the ``wires`` of ``Samples`` and ``Probability``; for ``MeasureAll``, the qubits that carry a ``Z`` in the observable, and this requires that all the non-zero terms of the observable consist only of ``Z`` and ``I``; otherwise no channel is injected. No channel is injected for other measurements.
+    One channel rule. ``params`` is ``{"p"}`` for ``depolarizing`` and ``bit_flip``, ``{"T1", "T2", "gate_time"}`` for ``decoherence``, and ``{"matrix"}`` for ``readout``.
 
 NoiseModel
 ---------------------------------------------------------------
 
 .. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseModel(rules, enabled=True)
 
-    An ordered collection of rules (an immutable dataclass). The gate and measurement entry points apply its enabled rules in rule order.
-
-    :param rules: Sequence of ``NoiseRule`` objects, applied in order; may be empty.
-    :param enabled: When ``False``, the model is installed but injects no channel. Default: ``True``.
-
-    .. py:method:: to_json()
-
-        Serializes the model to a JSON string.
-
-        :return: JSON string.
-
-    .. py:method:: from_dict(data)
-
-        Class method. Constructs the model from a dictionary; it is a strict parser: an unknown key, a missing ``"rules"`` or an ``"enabled"`` that is not a ``bool`` all raise ``ValueError``. ``"rules"`` is a list of rules, where each rule is a mapping that contains only ``"channel"``, ``"params"``, ``"gate_names"``, ``"qubits"`` and ``"position"``; ``"channel"`` and ``"params"`` are required.
-
-        :param data: Dictionary of the model.
-        :return: A NoiseModel.
-
-    .. py:method:: from_json(text)
-
-        Class method. Constructs the model from a JSON string; the format requirements are the same as for ``from_dict``.
-
-        :param text: JSON string.
-        :return: A NoiseModel.
-
-    Example::
-
-        import numpy as np
-        from pyvqnet.qnn.vqc import QMachine, Probability, depolarizing, readout, ry, cnot
-        from pyvqnet.qnn.vqc.common.noise_model import NoiseModel, NoiseRule, set_noise_model, clear_noise_model, get_noise_model
-
-        model = NoiseModel(rules=(
-            NoiseRule(channel="depolarizing", params={"p": 0.02}, gate_names="ry"),
-            NoiseRule(channel="readout", params={"matrix": ((0.85, 0.15), (0.25, 0.75))},
-                      position="before_measurement"),
-        ))
-
-        # Injected automatically by the model: after each ry and before each measurement
-        qm = QMachine(2)
-        qm.set_noise_seed(13)
-        set_noise_model(qm, model)
-        qm.reset_states(512)                   # 512 trajectories
-        ry(q_machine=qm, wires=0, params=0.3)
-        cnot(q_machine=qm, wires=[0, 1])
-        ry(q_machine=qm, wires=1, params=0.5)
-        auto = Probability(wires=[0, 1])(q_machine=qm).to_numpy()
-        print(get_noise_model(qm) is model)
-
-        # True
-        clear_noise_model(qm)
-
-        # Equivalent manual version: the channels are called explicitly at the same positions
-        qm = QMachine(2)
-        qm.set_noise_seed(13)
-        qm.reset_states(512)                   # 512 trajectories
-        ry(q_machine=qm, wires=0, params=0.3)
-        depolarizing(q_machine=qm, wire=0, p=0.02)
-        cnot(q_machine=qm, wires=[0, 1])
-        ry(q_machine=qm, wires=1, params=0.5)
-        depolarizing(q_machine=qm, wire=1, p=0.02)
-        readout(q_machine=qm, wire=0, matrix=((0.85, 0.15), (0.25, 0.75)))
-        readout(q_machine=qm, wire=1, matrix=((0.85, 0.15), (0.25, 0.75)))
-        manual = Probability(wires=[0, 1])(q_machine=qm).to_numpy()
-        print(np.array_equal(auto, manual))
-
-        # True
-        print(auto.mean(axis=0))
-
-        # [0.64453125 0.15625    0.14648438 0.05273438]
-        print(model.to_json())
-
-        # {"enabled": true, "rules": [{"channel": "depolarizing", "gate_names": ["ry"], "params": {"p": 0.02}, "position": "after_gate", "qubits": ["*"]}, {"channel": "readout", "gate_names": ["*"], "params": {"matrix": [[0.85, 0.15], [0.25, 0.75]]}, "position": "before_measurement", "qubits": ["*"]}]}
-        print(NoiseModel.from_json(model.to_json()) == model)
-
-        # True
+    A rule set. When ``enabled=False`` the model is installed but injects no channel.
 
 set_noise_model
 ---------------------------------------------------------------
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.set_noise_model(q_machine, config)
 
-    Installs the model ``config`` on ``q_machine``, replacing the previously installed model. From then on, channels are injected into logic gates and measurements according to ``config``.
-
-    :param q_machine: Quantum virtual machine device.
-    :param config: The ``NoiseModel`` to install.
-    :return: None. Raises ``RuntimeError`` when ``config`` is enabled and the execution path of the simulator would bypass the model.
+    Install ``config`` on ``q_machine``, replacing the previous model.
 
 clear_noise_model
 ---------------------------------------------------------------
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.clear_noise_model(q_machine)
 
-    Uninstalls the model on ``q_machine``; from then on, no channels are injected into logic gates and measurements.
-
-    :param q_machine: Quantum virtual machine device.
-    :return: None.
+    Remove the model installed on ``q_machine``.
 
 get_noise_model
 ---------------------------------------------------------------
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.get_noise_model(q_machine)
 
-    Returns the ``NoiseModel`` installed on ``q_machine``, or ``None`` when no model is installed.
-
-    :param q_machine: Quantum virtual machine device.
-    :return: The installed ``NoiseModel`` or ``None``.
-
-check_noise_model_supported
----------------------------------------------------------------
-
-.. py:function:: pyvqnet.qnn.vqc.common.noise_model.check_noise_model_supported(q_machine)
-
-    Checks whether the model installed on ``q_machine`` can be executed by its execution path: it does nothing when no model is installed or the model is disabled, and raises ``RuntimeError`` when the model is enabled and the execution path would bypass it. The entry points of logic gates and measurements call it before executing.
-
-    :param q_machine: Quantum virtual machine device.
-    :return: None.
-
-    Example::
-
-        from pyvqnet.qnn.vqc import QMachine
-        from pyvqnet.qnn.vqc.common.noise_model import (
-            NoiseModel, NoiseRule, set_noise_model, clear_noise_model, get_noise_model, check_noise_model_supported,
-        )
-
-        qm = QMachine(2)
-        # No model installed
-        print(get_noise_model(qm))
-
-        # None
-
-        model = NoiseModel(rules=(NoiseRule(channel="bit_flip", params={"p": 0.01}),))
-        set_noise_model(qm, model)                   # Replaces the previously installed model
-        print(get_noise_model(qm) is model)
-
-        # True
-        check_noise_model_supported(qm)         # This simulator can execute the model: nothing is raised
-
-        set_noise_model(qm, NoiseModel(rules=model.rules, enabled=False))
-        print(get_noise_model(qm).enabled)
-
-        # False
-        clear_noise_model(qm)
-        print(get_noise_model(qm))
-
-        # None
+    Return the installed ``NoiseModel``, or ``None``.
 
 
 Exact Density-Matrix Simulator
