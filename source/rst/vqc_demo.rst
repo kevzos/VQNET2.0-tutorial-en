@@ -1061,6 +1061,9 @@ Below is the data loading and training code:
 .. code-block::
 
 
+    import os
+    import numpy as np
+
     url_base = 'https://ossci-datasets.s3.amazonaws.com/mnist/'
     key_file = {
         "train_img": "train-images-idx3-ubyte.gz",
@@ -1598,6 +1601,9 @@ Data loading:
 
 .. code-block::
 
+    import os
+    import numpy as np
+
     url_base = 'https://ossci-datasets.s3.amazonaws.com/mnist/'
     key_file = {
         "train_img": "train-images-idx3-ubyte.gz",
@@ -1831,6 +1837,8 @@ Quantum transfer learning model training: replace the model's `fc3` with a quant
 
 .. code-block::
 
+
+    import numpy as np
 
     def quantum_cnn_transferlearning():
 
@@ -2114,6 +2122,9 @@ Define the variational quantum circuit model:
 Define the data loading and training process code:
 
 .. code-block::
+
+    import os
+    import numpy as np
 
     url_base = 'https://ossci-datasets.s3.amazonaws.com/mnist/'
     key_file = {
@@ -2634,6 +2645,9 @@ The following code is the training data loading and training process code:
 .. code-block::
 
 
+    import os
+    import numpy as np
+
     url_base = 'https://ossci-datasets.s3.amazonaws.com/mnist/'
     key_file = {
         "train_img": "train-images-idx3-ubyte.gz",
@@ -2958,6 +2972,8 @@ Import the required libraries and define global variables, with `pygame==2.1.3,g
 Quantum neural network model definition code:
 
 .. code-block::
+
+    import os
 
     def layer_circuit(qm,qubits, weights):
 
@@ -3772,6 +3788,8 @@ Build a simple quantum circuit
 
 .. code-block::
 
+    from pyvqnet.qnn.vqc import ry, rz, rx, cnot
+
     def embedding(x, wires, qmachine):
         # Encodes the datum multiple times in the register,
         for i in wires:
@@ -3869,6 +3887,8 @@ Add the quantum circuit to the quantum neural network module
 
 .. code-block::
 
+    from pyvqnet.qnn.vqc import ry, rz, rx, cnot
+
     class QNN(pyvqnet.nn.Module):
 
         def __init__(self, layers):
@@ -3886,6 +3906,8 @@ Add the quantum circuit to the quantum neural network module
 Create a sin dataset
 
 .. code-block::
+
+    from pyvqnet.qnn.vqc import ry, rz, rx, cnot
 
     def make_sin_dataset(dataset_size=100, test_size=0.4, noise_value=0.4, plot=False):
         """1D regression problem y=sin(x*\pi)"""
@@ -3945,6 +3967,8 @@ Model training code
 
 .. code-block::
 
+
+    from pyvqnet.qnn.vqc import ry, rz, rx, cnot
 
     for layer_drop_rate, rot_drop_rate in drop_rates:
         costs_per_comb = []

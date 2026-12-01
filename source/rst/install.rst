@@ -148,6 +148,8 @@ You only need to pass the quantum computing function `qdrl_circuit`, the number 
     #Number of qubits in the quantum computing module
     qbit_num  = 1
     #Define a machine learning model class that inherits from Module
+    from pyvqnet.nn import Module
+
     class Model(Module):
         def __init__(self):
             super(Model, self).__init__()
@@ -163,6 +165,8 @@ Define some functions required for training the model
 .. code-block::
 
     # Function to randomly generate training data
+    import numpy as np
+
     def circle(samples:int,  rads =  np.sqrt(2/np.pi)) :
         data_x, data_y = [], []
         for i in range(samples):
