@@ -5376,6 +5376,8 @@ The noise channel functions below are imported from ``pyvqnet.qnn.vqc`` and used
 
 The selection of the branch is not differentiable: the gradient flows back to the gate parameters only through the Kraus operator that was actually applied.
 
+``NoiseModel`` and the exact density-matrix simulator are also available on the ``torch`` backend: ``NoiseModel`` is backend-independent, and the density-matrix simulator is ``pyvqnet.qnn.vqc.dm.torch``. See the "Noise-Aware Training" section for the shared entry points.
+
 .. py:function:: pyvqnet.qnn.vqc.depolarizing(q_machine, wire, p)
    :noindex:
 

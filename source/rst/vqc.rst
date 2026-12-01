@@ -8973,10 +8973,15 @@ vqc_basisrotation
         print(qm.get_states())
 
 
-Noise Channels
+Noise-Aware Training
 ============================================================
 
-The following interfaces simulate quantum noise. A noise channel is an instruction that is called in the same way as a quantum logic gate (for example ``depolarizing(q_machine=qm, wire=0, p=0.05)``): it acts, in program order, on the **current** state of the simulator and is not attached to any logic gate. The same functions act both on the state-vector simulator ``pyvqnet.qnn.vqc.QMachine`` and on the exact density-matrix simulator introduced in the section "Exact Density-Matrix Simulator" on this page. This section describes the behavior on the state-vector simulator.
+This section groups noise channels, noise models and the exact density-matrix simulator. All three are available for both the native and torch backends: on torch, import ``QMachine`` from ``pyvqnet.qnn.vqc.sv.torch``; the noise-channel and ``NoiseModel`` APIs are the same, and the torch density-matrix simulator is ``pyvqnet.qnn.vqc.dm.torch``.
+
+Noise Channels
+------------------------------------------------------------
+
+The following interfaces simulate quantum noise. A noise channel is an instruction that is called in the same way as a quantum logic gate (for example ``depolarizing(q_machine=qm, wire=0, p=0.05)``): it acts, in program order, on the **current** state of the simulator and is not attached to any logic gate. The same functions act both on the state-vector simulator ``pyvqnet.qnn.vqc.QMachine`` and on the exact density-matrix simulator introduced in the section "Exact Density-Matrix Simulator" on this page. This section describes the behavior on the state-vector simulator. On torch, use ``pyvqnet.qnn.vqc.sv.torch.QMachine``; the channel functions are unchanged.
 
 The available channels are listed below. Every strength parameter must be a Python number; it cannot be a trainable parameter.
 
@@ -8992,7 +8997,7 @@ The available channels are listed below. Every strength parameter must be a Pyth
     "``readout``", "2x2 row-stochastic matrix ``matrix``", "Readout error channel"
 
 Execution Model
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 On the state-vector simulator, noise channels are executed as Monte Carlo trajectories:
 
@@ -9041,7 +9046,7 @@ All channels share the following constraints; ``ValueError`` is raised when one 
 When the strength is 0 (``p == 0``, ``gamma == 0``, ``gate_time == 0``), the channel is the identity.
 
 depolarizing
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.depolarizing(q_machine, wire, p)
 
@@ -9068,7 +9073,7 @@ depolarizing
         # 0.8724892
 
 amplitude_damping
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.amplitude_damping(q_machine, wire, gamma)
 
@@ -9101,7 +9106,7 @@ amplitude_damping
         # 0.8353895310991419
 
 phase_damping
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.phase_damping(q_machine, wire, gamma)
 
@@ -9142,7 +9147,7 @@ phase_damping
         # 0.7648421872844885
 
 decoherence
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.decoherence(q_machine, wire, T1, T2, gate_time)
 
@@ -9188,7 +9193,7 @@ decoherence
         # -0.5576015661428098
 
 bit_flip
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.bit_flip(q_machine, wire, p)
 
@@ -9220,7 +9225,7 @@ bit_flip
         # 0.4589053123706931
 
 readout
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.readout(q_machine, wire, matrix, at_measurement=False)
 
@@ -9283,7 +9288,7 @@ readout
         # 0.3035
 
 Training Noisy Variational Circuits
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The action of a noise channel on the state is part of the automatic differentiation graph, so a noisy variational circuit can be trained like a noiseless one: specify the number of trajectories with ``reset_states`` at the beginning of ``forward``, insert channels into the circuit, and use the average of the returned expectations as the loss. The following example trains the parameter of ``RY`` under depolarizing noise to prepare the two qubits in ``|11>``, with the loss ``<Z0> + <Z1>``. At the optimum, the exact loss under noise is ``((1 - p) + (1 - p)^2) * cos(theta)`` (the noise on the second qubit acts on a state that the noise on the first qubit has already weakened); without noise it is ``2 * cos(theta)``.
 
@@ -9351,7 +9356,7 @@ The action of a noise channel on the state is part of the automatic differentiat
     # -1.9999999999999925
 
 Measurement Results under Noise
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 * ``MeasureAll(obs, name="")`` has no shot parameter and returns the analytic expectation on each trajectory: the shape is ``[batchsize, 1]`` when ``obs`` is a dictionary and ``[batchsize, len(obs)]`` when it is a list. Averaging over the batch dimension gives an estimate of the noisy expectation.
 * ``Probability(wires, name="")`` returns the marginal probabilities on ``wires`` of each trajectory without sampling; when it is called after ``readout(..., at_measurement=True)``, the readout matrix is folded into the probabilities.
@@ -9359,40 +9364,40 @@ Measurement Results under Noise
 
 
 Noise Models
-============================================================
+------------------------------------------------------------
 
-A noise model installs one rule set on a ``QMachine``; at most one model is installed, and the rules run after matching gates or before measurements. The available channels are ``depolarizing``, ``decoherence``, ``bit_flip`` and ``readout``.
+A noise model installs one rule set on a ``QMachine``; the native and torch backends share the same implementation; at most one model is installed, and the rules run after matching gates or before measurements. The available channels are ``depolarizing``, ``decoherence``, ``bit_flip`` and ``readout``.
 
 NoiseRule
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseRule(channel, params, gate_names=("*",), qubits=("*",), position="after_gate")
 
     One channel rule. ``params`` is ``{"p"}`` for ``depolarizing`` and ``bit_flip``, ``{"T1", "T2", "gate_time"}`` for ``decoherence``, and ``{"matrix"}`` for ``readout``.
 
 NoiseModel
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseModel(rules, enabled=True)
 
     A rule set. When ``enabled=False`` the model is installed but injects no channel.
 
 set_noise_model
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.set_noise_model(q_machine, config)
 
     Install ``config`` on ``q_machine``, replacing the previous model.
 
 clear_noise_model
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.clear_noise_model(q_machine)
 
     Remove the model installed on ``q_machine``.
 
 get_noise_model
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.get_noise_model(q_machine)
 
@@ -9400,7 +9405,7 @@ get_noise_model
 
 
 Exact Density-Matrix Simulator
-============================================================
+------------------------------------------------------------
 
 ``pyvqnet.qnn.vqc.dm`` provides the exact density-matrix simulator: it evolves the density matrix directly, and the noise channels act as a whole through their superoperators, without sampling error. The package must be imported explicitly.
 
@@ -9529,12 +9534,12 @@ QMachine (torch backend)
         pyvqnet.backends.set_backend(saved)
 
 Quantum Gates and Encodings on the Density-Matrix Simulator
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The quantum logic gate interfaces in ``pyvqnet.qnn.vqc`` (both the function form and the module form) can be applied directly to the exact density-matrix simulator, where they evolve the state as ``rho -> U rho U^\dagger``; ``use_dagger`` and per-sample angles work as well. Amplitude encoding (for example ``VQC_AmplitudeEmbedding``) writes the amplitudes of the pure state as ``|psi><psi|``.
 
 Measurements on the Density-Matrix Simulator
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 * ``MeasureAll(obs, name="")`` returns the exact expectation of the Pauli sum, with shape ``[batch, 1]`` (``obs`` is a dictionary) or ``[batch, len(obs)]`` (``obs`` is a list). ``Z`` terms are computed directly from the diagonal elements of ``rho``, and ``X``/``Y`` terms from the marginal probabilities after the diagonalizing rotations; ``rho`` is left unchanged by the measurement.
 * ``Probability(wires, name="")`` returns the joint marginal probabilities of the diagonal of ``rho``, with shape ``[batch, 2**len(wires)]``.
@@ -9584,7 +9589,7 @@ The following example applies a depolarizing channel to one qubit of a Bell stat
     # [[1.]]
 
 Noise Channels on the Density-Matrix Simulator
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The noise channel functions are the same as on the state-vector simulator (``depolarizing``, ``amplitude_damping``, ``phase_damping``, ``decoherence``, ``bit_flip``, ``readout``), but on the density matrix they apply the exact map of the channel: the superoperator ``S = sum_k K_k ⊗ conj(K_k)`` is first built from the Kraus operators (cached by backend, channel name, strength, data type and device), and ``S`` is then applied to ``vec(rho)`` as a 4x4 matrix on the two qubits ``{wire, wire + num_wires}``. The ``batch`` dimension therefore needs no trajectories; the measurement results are the exact noisy expectations, and the gradients with respect to ``rho`` are exact as well.
 
@@ -9677,7 +9682,7 @@ The exact value is compared below with the sampled results of the state-vector s
     #  [0.  0.7]]
 
 Gradients on the Density-Matrix Simulator
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 With gate-by-gate execution, gates and channels are all in the automatic differentiation graph, so calling ``backward()`` directly on the output gives the exact gradient.
 
@@ -9718,7 +9723,7 @@ With gate-by-gate execution, gates and channels are all in the automatic differe
 Adjoint gradients of the density-matrix simulator are available only through ``QuantumLayerAdjoint``; do not enable adjoint mode manually.
 
 Unsupported Operations on the Density-Matrix Simulator
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 * The ``fused_*`` fused gates: they are written for the layout of state vectors and raise ``FusedKernelUnavailable`` when called, leaving the state of the simulator unchanged. Use the standard logic gate interfaces instead.
 * ``ShadowExpval`` and ``DerandomizedShadowExpval``: raise ``ValueError``.
@@ -9726,7 +9731,7 @@ Unsupported Operations on the Density-Matrix Simulator
 * Tensor-network mode, qubit-reorder (distributed) mode and distributed communication: ``reset_states`` raises ``ValueError``.
 
 GPU Support
----------------------------------------------------------------
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 After the simulator (or the whole model) is placed on a CUDA device with ``toGPU``, the Monte Carlo noise channels on the state-vector simulator, the finite-shot tools, and both the gate-by-gate execution of the exact density-matrix simulator can run on the GPU; the density-matrix simulator of the ``torch`` backend supports the GPU as well. Noise policies are available on a GPU density-matrix simulator, where they make ``QuantumLayerAdjoint`` fall back to gate-by-gate execution.
 
