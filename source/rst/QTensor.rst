@@ -989,38 +989,6 @@ QTensor's Functions and Attributes
 
         :return: The current QTensor.
 
-    .. py:method:: bernoulli_(p=0.5, generator=None)
-
-        Fills the tensor in place with 0/1 values sampled from a Bernoulli distribution: each element is 1 with probability ``p`` and 0 otherwise.
-
-        :param p: Probability that an element is 1, in the range [0, 1], default 0.5.
-        :param generator: Optional ``pyvqnet.random.Generator``; default ``None``, which uses the default random engine.
-
-        :return: The current QTensor, so calls can be chained.
-
-        .. note::
-
-            A ``ValueError`` is raised when ``p`` is outside [0, 1]. This operation only supports floating-point tensors; for integer or complex tensors it raises ``NotImplementedError``.
-            This is an in-place operation: if the tensor's ``requires_grad`` is ``True``, automatic differentiation does not record the modification and a ``UserWarning`` is emitted.
-
-    .. py:method:: bool()
-
-        Converts the tensor to the ``pyvqnet.kbool`` type, equivalent to ``astype(kbool)``: non-zero elements become ``True`` and zero elements become ``False``.
-
-        :return: A QTensor whose data type is ``pyvqnet.kbool``.
-
-        Example::
-
-            from pyvqnet.tensor import QTensor
-
-            print(QTensor([1.0, 0.0, 2.5]).bool())
-            print(QTensor([True, False]).bool().dtype)
-
-            # [ True,False, True]
-            # <QTensor [3] DEV_CPU bool>
-            # bool
-            # bool
-
 Creation Functions
 *******************************************************************************************
 
