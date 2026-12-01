@@ -9403,6 +9403,17 @@ NoiseModel
     :param rules: A sequence of ``NoiseRule`` entries; it may be empty.
     :param enabled: When ``False`` the model stays attached but injects no channel; default ``True``.
 
+    Example::
+
+        from pyvqnet.qnn.vqc.common.noise_model import NoiseModel, NoiseRule
+
+        model = NoiseModel(rules=(
+            NoiseRule(channel="bit_flip", params={"p": 0.001}),
+        ))
+        print(model.enabled)
+
+        # True
+
 set_noise_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -9414,6 +9425,18 @@ set_noise_model
     :param config: The ``NoiseModel`` to attach.
     :return: ``None``. Raises ``RuntimeError`` when an enabled model cannot run on this machine.
 
+    Example::
+
+        from pyvqnet.qnn.vqc import QMachine
+        from pyvqnet.qnn.vqc.common.noise_model import (
+            NoiseModel, NoiseRule, set_noise_model,
+        )
+
+        qm = QMachine(1)
+        set_noise_model(qm, NoiseModel(rules=(
+            NoiseRule(channel="bit_flip", params={"p": 0.001}),
+        )))
+
 clear_noise_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -9423,6 +9446,17 @@ clear_noise_model
 
     :param q_machine: Quantum machine whose model should be removed.
     :return: ``None``.
+
+    Example::
+
+        from pyvqnet.qnn.vqc import QMachine
+        from pyvqnet.qnn.vqc.common.noise_model import clear_noise_model, get_noise_model
+
+        qm = QMachine(1)
+        clear_noise_model(qm)
+        print(get_noise_model(qm))
+
+        # None
 
 get_noise_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
