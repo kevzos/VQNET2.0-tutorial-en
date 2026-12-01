@@ -1379,9 +1379,6 @@ binomial
 
     Creates a binomial distribution parameterized by :attr:`total_count` and :attr:`probs`.
 
-    ``total_counts`` can be an integer or a QTensor with the same shape as ``probs``. ``probs`` must be of a floating-point type.
-    For each element: the sampled value is 0 if the probability is less than or equal to 0, the number of trials if the probability is greater than or equal to 1, and 0 if the number of trials is less than or equal to 0; the result is ``nan`` if the probability is ``nan``.
-
     :param total_counts: Number of Bernoulli trials.
     :param probs: Event probability.
     :param generator: Optional ``pyvqnet.random.Generator``; default ``None``, which uses the default random number engine.

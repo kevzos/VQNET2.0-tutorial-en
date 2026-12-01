@@ -2495,365 +2495,8 @@ CrossEntropyLoss
 
 ``pyvqnet.nn.common.functional`` and ``pyvqnet.nn.native._sampling`` modules provide a series of low-level functional operators that can be used to build custom layers or implement sampling logic.
 
-rope (Rotary Position Embedding)
-=================================
-
-.. py:function:: pyvqnet.nn.common.functional.rope(q, k, cos, sin)
-
-    Forward computation that applies rotary position embedding (RoPE) to query and key tensors.
-
-    :param q: Query tensor.
-    :param k: Key tensor.
-    :param cos: Precomputed cosine cache of shape ``(seq_len, head_dim/2)``.
-    :param sin: Precomputed sine cache of shape ``(seq_len, head_dim/2)``.
-    :return: The (q, k) tensors after applying RoPE.
-
-    Example::
-
-        import pyvqnet
-        from pyvqnet.tensor import QTensor, tensor, DEV_GPU_0, kfloat32, cos, sin
-        from pyvqnet.nn.common.functional import rope
-        import numpy as np
-
-        # Precompute cos/sin cache
-        head_dim = 4
-        seq_len = 4
-        half = head_dim // 2
-        i = tensor.arange(0, half, dtype=kfloat32)
-        theta = 1.0 / (10000.0 ** (2.0 * i / head_dim))
-        m = tensor.arange(0, seq_len, dtype=kfloat32).reshape([-1, 1])
-        cos_t = cos(m * theta)
-        sin_t = sin(m * theta)
-        print(cos_t)
-
-        # [[ 1.       , 1.       ],
-        #  [ 0.5403023, 0.99995  ],
-        #  [-0.4161468, 0.9998   ],
-        #  [-0.9899925, 0.99955  ]]
-
-        # Move to GPU and apply
-        q = QTensor(np.arange(1.0, 17.0, dtype=np.float32).reshape([1, 1, 4, 4]), device=DEV_GPU_0)
-        k = QTensor(np.arange(17.0, 33.0, dtype=np.float32).reshape([1, 1, 4, 4]), device=DEV_GPU_0)
-        cos_gpu = QTensor(cos_t.to_numpy(), device=DEV_GPU_0)
-        sin_gpu = QTensor(sin_t.to_numpy(), device=DEV_GPU_0)
-        out_q, out_k = rope(q, k, cos_gpu, sin_gpu)
-        print(out_q)
-
-        # [[[[  1.       ,  2.       ,  3.       ,  4.       ],
-        #    [ -3.1887856,  5.919701 ,  7.9894705,  8.059599 ],
-        #    [-13.747593 ,  9.758017 ,  3.6060615, 12.197587 ],
-        #    [-14.986703 , 13.513773 ,-13.015327 , 16.412737 ]]]]
-
-swiglu (Gated Linear Unit)
------------------------------
-
-.. py:function:: pyvqnet.nn.common.functional.swiglu(gate, up)
-
-    SwiGLU functional operator: ``SiLU(gate) * up`` .
-
-    :param gate: Gate tensor.
-    :param up: Up-projection tensor.
-    :return: The computed tensor.
-
-    Example::
-
-        from pyvqnet.tensor import QTensor, kfloat32
-        from pyvqnet.nn.common.functional import swiglu
-
-        gate = QTensor([1.0, 2.0, 3.0, 4.0], dtype=kfloat32)
-        up = QTensor([0.5, 1.0, 1.5, 2.0], dtype=kfloat32)
-        out = swiglu(gate, up)
-        print(out)
-
-        # [0.3655293,1.761594 ,4.286584 ,7.85611  ]
-
-scaled_softmax (Scaled Softmax)
-=================================
-
-.. py:function:: pyvqnet.nn.common.functional.scaled_softmax(input, scale: float)
-
-    Compute the scaled softmax of the input.
-
-    :param input: Input tensor.
-    :param scale: Scale factor.
-    :return: The scaled softmax result.
-
-    Example::
-
-        from pyvqnet.tensor import QTensor, kfloat32
-        from pyvqnet.nn.common.functional import scaled_softmax
-
-        x = QTensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], dtype=kfloat32)
-        out = scaled_softmax(x, 0.5)
-        print(out)
-
-        # [[0.1863237,0.3071959,0.5064804],
-        #  [0.1863237,0.3071959,0.5064804]]
-
-scaled_masked_softmax (Masked Scaled Softmax)
-=============================================
-
-.. py:function:: pyvqnet.nn.common.functional.scaled_masked_softmax(input, mask, scale: float)
-
-    Compute the scaled softmax with a mask.
-
-    :param input: Input tensor.
-    :param mask: Mask tensor with the same shape as input. 0 = keep, 1 = mask (the corresponding position is set to -inf before softmax, so the result is 0).
-    :param scale: Scale factor.
-    :return: The scaled masked softmax result.
-
-    Example::
-
-        from pyvqnet.tensor import QTensor, kfloat32
-        from pyvqnet.nn.common.functional import scaled_masked_softmax
-
-        x = QTensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], dtype=kfloat32)
-        mask = QTensor([[0, 0, 1], [1, 0, 0]], dtype=kfloat32)  # 1=masked
-        out = scaled_masked_softmax(x, mask, 1.0)
-        print(out)
-
-        # [[0.2689414,0.7310586,0.       ],
-        #  [0.       ,0.2689414,0.7310586]]
-
-scaled_upper_triang_masked_softmax (Upper Triangular Masked Scaled Softmax)
-===========================================================================
-
-.. py:function:: pyvqnet.nn.common.functional.scaled_upper_triang_masked_softmax(input, scale: float)
-
-    Compute the scaled softmax with the upper triangular part of the input masked.
-
-    :param input: Input tensor.
-    :param scale: Scale factor.
-    :return: The computation result.
-
-    Example::
-
-        from pyvqnet.tensor import QTensor, kfloat32
-        from pyvqnet.nn.common.functional import scaled_upper_triang_masked_softmax
-
-        x = QTensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], dtype=kfloat32)
-        out = scaled_upper_triang_masked_softmax(x, 1.0)
-        print(out)
-
-        # [[1.       ,0.       ,0.       ],
-        #  [0.2689414,0.7310586,0.       ]]
-
-fused_moe (Fused Mixture of Experts)
-=====================================
-
-.. py:function:: pyvqnet.nn.common.functional.fused_moe(input, fc1_weight, fc2_weight, probs, indices, num_experts)
-
-    Fused mixture of experts (MoE) forward computation.
-
-    :param input: Input tensor.
-    :param fc1_weight: First-layer expert weights.
-    :param fc2_weight: Second-layer expert weights.
-    :param probs: Expert routing probabilities.
-    :param indices: Expert indices.
-    :param num_experts: Number of experts.
-    :return: Output tensor of the MoE computation.
-
-    .. note::
-
-            This function only runs on the GPU. See the "Model Training on GPU" section above for moving the model and data to the GPU.
-
-    Example::
-
-        import pyvqnet
-        from pyvqnet.tensor import QTensor, DEV_GPU_0, kfloat32
-        from pyvqnet.dtype import kint32
-        from pyvqnet.nn.common.functional import fused_moe
-        import numpy as np
-
-        np.random.seed(42)
-        E = 2
-        x = QTensor(np.random.randn(2, 4).astype(np.float32), device=DEV_GPU_0)
-        w1 = QTensor(np.random.randn(E, 4, 8).astype(np.float32), device=DEV_GPU_0)
-        w2 = QTensor(np.random.randn(E, 4, 4).astype(np.float32), device=DEV_GPU_0)
-        probs = QTensor([[0.7], [0.8]], dtype=kfloat32, device=DEV_GPU_0)
-        idx = QTensor([[0], [1]], dtype=kint32, device=DEV_GPU_0)
-        y = fused_moe(x, w1, w2, probs, idx, E)
-        print(y)
-
-        # [[ 0.4034894,-0.2737532,-1.0371764,-1.3686538],
-        #  [ 3.2209034, 0.9456251, 0.8900909, 2.3802228]]
-
-Top-K and Top-P Sampling from Logits
-=====================================
-
-.. py:function:: pyvqnet.nn.native._sampling.top_k_top_p_sampling_from_logits(logits, temperature: Union[QTensor, float] = 1.0, top_k: Union[QTensor, int] = 0, top_p: Union[QTensor, float] = 1.0, deterministic: bool = True)
-
-    Joint top-k and top-p sampling based on logits.
-
-    :param logits: Input logits tensor.
-    :param temperature: Temperature coefficient. Default: 1.0.
-    :param top_k: Keep the k tokens with the highest probability; 0 means no limit. Default: 0.
-    :param top_p: Cumulative probability threshold. Default: 1.0 (no limit).
-    :param deterministic: Whether to use deterministic sampling. Default: True.
-    :return: A (tokens, valid_mask) tuple. tokens contains the sampled token indices, and valid_mask indicates whether sampling is valid for each sample.
-
-    .. note::
-
-            This function only runs on the GPU. See the "Model Training on GPU" section above for moving the model and data to the GPU.
-
-    Example::
-
-        import pyvqnet
-        from pyvqnet.tensor import QTensor, DEV_GPU_0, kfloat32
-        from pyvqnet.nn.native._sampling import top_k_top_p_sampling_from_logits
-
-        logits = QTensor([[1.0, 2.0, 3.0, 4.0], [4.0, 3.0, 2.0, 1.0]],
-                         dtype=kfloat32, device=DEV_GPU_0)
-        tokens, valid = top_k_top_p_sampling_from_logits(logits, 1.0, 0, 1.0, True)
-        print(tokens)
-        # [3, 0]
-        print(valid)
-        # [ True, True]
-
-Joint Top-K and Top-P Sampling from Probabilities
----------------------------------------------------------------
-
-.. py:function:: pyvqnet.nn.native._sampling.top_k_top_p_sampling_from_probs(probs, top_k: Union[QTensor, int] = 0, top_p: Union[QTensor, float] = 1.0, deterministic: bool = True)
-
-    Joint top-k and top-p sampling based on a probability distribution.
-
-    :param probs: Input probability tensor.
-    :param top_k: Keep the k tokens with the highest probability; 0 means no limit. Default: 0.
-    :param top_p: Cumulative probability threshold. Default: 1.0.
-    :param deterministic: Whether to use deterministic sampling. Default: True.
-    :return: A (tokens, valid_mask) tuple.
-
-    .. note::
-
-            This function only runs on the GPU. See the "Model Training on GPU" section above for moving the model and data to the GPU.
-
-    Example::
-
-        import pyvqnet
-        from pyvqnet.tensor import QTensor, DEV_GPU_0, kfloat32
-        from pyvqnet.nn.native._sampling import top_k_top_p_sampling_from_probs
-        from pyvqnet.utils import set_random_seed
-
-        set_random_seed(42)
-        probs = QTensor([[0.1, 0.2, 0.3, 0.4], [0.4, 0.3, 0.2, 0.1]],
-                        dtype=kfloat32, device=DEV_GPU_0)
-        tokens, valid = top_k_top_p_sampling_from_probs(probs, 0, 1.0, True)
-        print(tokens)
-        # [3,0]
-        print(valid)
-        # [ True, True]
-
-Top-K Sampling from Probabilities
----------------------------------------------
-
-.. py:function:: pyvqnet.nn.native._sampling.top_k_sampling_from_probs(probs, top_k: Union[QTensor, int] = 0, deterministic: bool = True)
-
-    Top-k sampling based on a probability distribution.
-
-    :param probs: Input probability tensor.
-    :param top_k: Keep the k tokens with the highest probability; 0 means no limit. Default: 0.
-    :param deterministic: Whether to use deterministic sampling. Default: True.
-    :return: A (tokens, valid_mask) tuple.
-
-    .. note::
-
-            This function only runs on the GPU. See the "Model Training on GPU" section above for moving the model and data to the GPU.
-
-    Example::
-
-        import pyvqnet
-        from pyvqnet.tensor import QTensor, DEV_GPU_0, kfloat32
-        from pyvqnet.nn.native._sampling import top_k_sampling_from_probs
-        from pyvqnet.utils import set_random_seed
-
-        set_random_seed(42)
-        probs = QTensor([[0.1, 0.2, 0.3, 0.4], [0.4, 0.3, 0.2, 0.1]],
-                        dtype=kfloat32, device=DEV_GPU_0)
-        tokens, valid = top_k_sampling_from_probs(probs, 0, True)
-        print(tokens)
-        # [3,0]
-        print(valid)
-        # [ True, True]
-
-Top-P Sampling from Probabilities
----------------------------------------------
-
-.. py:function:: pyvqnet.nn.native._sampling.top_p_sampling_from_probs(probs, top_p: Union[QTensor, float] = 1.0, deterministic: bool = True)
-
-    Top-p sampling based on a probability distribution.
-
-    :param probs: Input probability tensor.
-    :param top_p: Cumulative probability threshold. Default: 1.0.
-    :param deterministic: Whether to use deterministic sampling. Default: True.
-    :return: A (tokens, valid_mask) tuple.
-
-    .. note::
-
-            This function only runs on the GPU. See the "Model Training on GPU" section above for moving the model and data to the GPU.
-
-    Example::
-
-        import pyvqnet
-        from pyvqnet.tensor import QTensor, DEV_GPU_0, kfloat32
-        from pyvqnet.nn.native._sampling import top_p_sampling_from_probs
-        from pyvqnet.utils import set_random_seed
-
-        set_random_seed(42)
-        probs = QTensor([[0.1, 0.2, 0.3, 0.4], [0.4, 0.3, 0.2, 0.1]],
-                        dtype=kfloat32, device=DEV_GPU_0)
-        tokens, valid = top_p_sampling_from_probs(probs, 1.0, True)
-        print(tokens)
-        # [3,0]
-        print(valid)
-        # [ True, True]
-
-Min-P Sampling from Probabilities
----------------------------------------------
-
-.. py:function:: pyvqnet.nn.native._sampling.min_p_sampling_from_probs(probs, min_p: Union[QTensor, float] = 0.0, deterministic: bool = True)
-
-    Probability sampling based on the min-p strategy.
-
-    :param probs: Input probability tensor.
-    :param min_p: Minimum probability threshold. Default: 0.0.
-    :param deterministic: Whether to use deterministic sampling. Default: True.
-    :return: A (tokens, valid_mask) tuple.
-
-    .. note::
-
-            This function only runs on the GPU. See the "Model Training on GPU" section above for moving the model and data to the GPU.
-
-    Example::
-
-        import pyvqnet
-        from pyvqnet.tensor import QTensor, DEV_GPU_0, kfloat32
-        from pyvqnet.nn.native._sampling import min_p_sampling_from_probs
-        from pyvqnet.utils import set_random_seed
-
-        set_random_seed(42)
-        probs = QTensor([[0.1, 0.2, 0.3, 0.4], [0.4, 0.3, 0.2, 0.1]],
-                        dtype=kfloat32, device=DEV_GPU_0)
-        tokens, valid = min_p_sampling_from_probs(probs, 0.0, True)
-        print(tokens)
-        # [3,0]
-        print(valid)
-        # [ True, True]
-
-
-
-
 Activation Functions
 *********************************************************
-
-Activation
-=================================
-.. py:class:: pyvqnet.nn.native.activation.Activation(name: str = "")
-
-    Base class for activations. Specific activation functions inherit from this class.
-
-    Subclasses must implement ``forward(x)``; directly calling a subclass that does not implement ``forward`` raises a ``NotImplementedError``.
-
-    :param name: Activation module name. Default: "".
 
 Sigmoid
 =================================
@@ -3726,6 +3369,23 @@ precision_recall_f1_2_score
         - recall - Recall
         - f1 - F1 score
 
+
+    Example::
+
+        import numpy as np
+        from pyvqnet.tensor import tensor
+        from pyvqnet.utils import metrics as vqnet_metrics
+
+        y_true_Qtensor = tensor.QTensor([0, 0, 0, 0, 0, 1, 1, 1, 1, 1])
+        y_pred_Qtensor = tensor.QTensor([0, 0, 1, 1, 1, 0, 0, 1, 1, 1])
+
+        precision, recall, f1 = vqnet_metrics.precision_recall_f1_2_score(
+            y_true_Qtensor, y_pred_Qtensor)
+        print(precision, recall, f1)
+        # 0.5 0.6 0.5454545454545454
+
+
+
 precision_recall_f1_N_score
 =================================
 
@@ -3751,6 +3411,35 @@ precision_recall_f1_N_score
         - precision - Precision
         - recall - Recall
         - f1 - F1 score
+
+
+    Example::
+
+        import numpy as np
+        from pyvqnet.tensor import tensor
+        from pyvqnet.utils import metrics as vqnet_metrics
+
+        reference_list = [1, 1, 2, 2, 2, 3, 3, 3, 3, 3]
+        prediciton_list = [1, 2, 2, 2, 3, 1, 2, 3, 3, 3]
+        y_true_Qtensor = tensor.QTensor(reference_list)
+        y_pred_Qtensor = tensor.QTensor(prediciton_list)
+
+        precision_micro, recall_micro, f1_micro = vqnet_metrics.precision_recall_f1_N_score(
+            y_true_Qtensor, y_pred_Qtensor, 3, average='micro')
+        print(precision_micro, recall_micro, f1_micro)
+        # 0.6 0.6 0.6
+
+        precision_macro, recall_macro, f1_macro = vqnet_metrics.precision_recall_f1_N_score(
+            y_true_Qtensor, y_pred_Qtensor, 3, average='macro')
+        print(precision_macro, recall_macro, f1_macro)
+        # 0.5833333333333334 0.5888888888888889 0.5793650793650794
+
+        precision_weighted, recall_weighted, f1_weighted = vqnet_metrics.precision_recall_f1_N_score(
+            y_true_Qtensor, y_pred_Qtensor, 3, average='weighted')
+        print(precision_weighted, recall_weighted, f1_weighted)
+        # 0.625 0.6 0.6047619047619047
+
+
 
 precision_recall_f1_Multi_score
 =================================
