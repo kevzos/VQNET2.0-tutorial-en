@@ -3096,7 +3096,7 @@ Building the hybrid classical-quantum neural network
     import gzip
     import struct
     import numpy as np
-    import matplotlib.pyplot as plt
+    import matplotlib.pyplot as plt 
     import pyqpanda3.core as pq
     import pyvqnet
     from pyvqnet.nn import Module
@@ -3132,6 +3132,7 @@ Building the hybrid classical-quantum neural network
         if os.path.exists(file_path):
             with gzip.GzipFile(file_path) as file:
                 file_path_ungz = file_path[:-3].replace("\\", "/")
+                file_path_ungz = file_path_ungz.replace("-idx", ".idx")
                 if not os.path.exists(file_path_ungz):
                     open(file_path_ungz, "wb").write(file.read())
             return
@@ -3150,7 +3151,7 @@ Building the hybrid classical-quantum neural network
         for v in key_file.values():
             _download(dataset_dir, v)
 
-    def load_mnist(dataset="training_data", digits=np.arange(2), path="../data/MNIST_data"):
+    def load_mnist(dataset="training_data", digits=np.arange(2), path="examples"):
         """
         load mnist data
         """
@@ -3189,34 +3190,6 @@ Building the hybrid classical-quantum neural network
             labels[i] = lbl[ind[i]]
 
         return images, labels
-
-    def data_select(train_num, test_num):
-        """
-        Select data from mnist dataset.
-        """
-        x_train, y_train = load_mnist("training_data")
-        x_test, y_test = load_mnist("testing_data")
-        idx_train = np.append(
-            np.where(y_train == 0)[0][:train_num],
-            np.where(y_train == 1)[0][:train_num])
-
-        x_train = x_train[idx_train]
-        y_train = y_train[idx_train]
-
-        x_train = x_train / 255
-        y_train = np.eye(2)[y_train].reshape(-1, 2)
-
-        # Test Leaving only labels 0 and 1
-        idx_test = np.append(
-            np.where(y_test == 0)[0][:test_num],
-            np.where(y_test == 1)[0][:test_num])
-
-        x_test = x_test[idx_test]
-        y_test = y_test[idx_test]
-        x_test = x_test / 255
-        y_test = np.eye(2)[y_test].reshape(-1, 2)
-
-        return x_train, y_train, x_test, y_test
 
     def RotCircuit(para, qlist):
 
@@ -3322,8 +3295,9 @@ Building the hybrid classical-quantum neural network
 
     def vqnet_test_QMLPModel():
 
-        train_size = 1000
-        eval_size = 100
+        pyvqnet.utils.set_random_seed(13)
+        train_size = 48
+        eval_size = 32
         x_train, y_train = load_mnist("training_data", digits=np.arange(10))
         x_test, y_test = load_mnist("testing_data", digits=np.arange(10))
 
@@ -3334,22 +3308,20 @@ Building the hybrid classical-quantum neural network
 
         x_train = x_train / 255
         x_test = x_test / 255
-        y_train = np.eye(10)[y_train].reshape(-1, 10)
-        y_test = np.eye(10)[y_test].reshape(-1, 10)
+        y_train = y_train.reshape(-1)
+        y_test = y_test.reshape(-1)
 
         model = QMLPModel()
         optimizer = Adam(model.parameters(), lr=0.005)
         loss_func = CrossEntropyLoss()
         loss_list = []
-        epochs = 5
-        batch_size = 16
+        epochs = 8
+        batch_size = 8
 
-        test_acc_list = []
-        test_loss_list = []
-        for epoch in range(1, epochs):
+        test_acc_list = []      
+        test_loss_list = []     
+        for epoch in range(epochs):
             total_loss = []
-
-            correct = 0
 
             train_loss = 0.0
             train_correct = 0
@@ -3368,47 +3340,45 @@ Building the hybrid classical-quantum neural network
 
                 train_loss += loss.item()
 
-                #
+                # 
                 pred = output.argmax(dim=1).numpy()
-                true = pyvqnet.tensor.to_tensor(y).argmax(dim=1)
-                train_correct += (pred == true).sum().item()
-                train_total += batch_size
+                train_correct += (pred == y).sum()
+                train_total += len(x)
 
                 # Backward pass
                 loss.backward()
                 # Optimize the weights
-                optimizer._step()
+                optimizer.step()
                 total_loss.append(loss.item())
             # epoch
             epoch_loss = np.sum(total_loss) / len(total_loss)
             loss_list.append(epoch_loss)
-            train_acc = correct / train_total
+            train_acc = train_correct / train_total
             print("##########################")
             print(f"Train Accuracy: {train_acc}")
             print("epoch: ", epoch)
             print("{:.0f} loss is : {:.10f}".format(epoch, loss_list[-1]))
 
             # -------------------- (epoch) -------------------- #
-            model.eval()  #
+            model.eval()  # 
             test_loss = 0.0
             test_correct = 0
             test_total = 0
-            with pyvqnet.no_grad():  #
+            with pyvqnet.no_grad():  # 
                 #  batch_size (batch size)
                 for x_batch, y_batch in data_generator(x_test,
                                                     y_test,
                                                     batch_size=batch_size,
                                                     shuffle=False):
                     x_batch = x_batch.reshape(-1, 1, 28, 28)
-
+                
                     output:pyvqnet.tensor.QTensor = model(x_batch)
                     loss = loss_func(y_batch, output)
-                    test_loss += loss.item() * len(x_batch)  #
+                    test_loss += loss.item() * len(x_batch)  # 
 
-                    #
-                    pred = output.argmax(dim=1)
-                    true = pyvqnet.tensor.to_tensor(y_batch).argmax(dim=1)
-                    test_correct += (pred == true).sum().item()
+                    # 
+                    pred = output.argmax(dim=1).numpy()
+                    test_correct += (pred == y_batch).sum()
                     test_total += len(x_batch)
 
             avg_test_loss = test_loss / test_total
@@ -3419,7 +3389,7 @@ Building the hybrid classical-quantum neural network
             print(f"Test Accuracy: {test_acc:.4f}, Test Loss: {avg_test_loss:.6f}")
             # ------------------------------------------------------------------ #
 
-        #
+        # 
         plt.figure(figsize=(8, 6))
         plt.plot(range(1, len(loss_list)+1), loss_list, 'b-o', label='Training Loss')
         plt.plot(range(1, len(test_loss_list)+1), test_loss_list, 'r-s', label='Test Loss')
