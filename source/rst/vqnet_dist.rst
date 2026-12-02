@@ -178,7 +178,7 @@ CommController
 ^^^^^^^^^^^^^^^^^^^^^^^
 .. py:class:: pyvqnet.distributed.ControlComm.CommController(backend=None, rank=None, world_size=None, timeout=None)
 
-    CommController is a controller for controlling data communication on CPU and GPU. Set the `backend` parameter to create a CPU (gloo) or GPU (nccl) controller. (Currently, distributed computing is supported only on Linux.)
+    CommController is a controller for controlling data communication on CPU and GPU. Set the `backend` parameter to create a CPU (gloo) or GPU (nccl) controller.
 
     :param backend: Controller used for CPU or GPU data communication. If None, both gloo and nccl communication are supported. Defaults to None.
     :param rank: This parameter is useful only with non-pyvqnet backends. Default: None.
@@ -262,7 +262,7 @@ CommController
 
     .. py:method:: get_device_num()
 
-        Get the number of GPUs on the current node (supported only for GPU).
+        Get the number of GPUs on the current node. Available on GPU only.
 
         :return: Returns the number of GPUs on the current node.
 
@@ -729,11 +729,6 @@ CommController
             Comm_OP = CommController("nccl")
             # ... uses Comm_OP ...
             Comm_OP.destroy()  # Call before exit
-
-The timeout Parameter of CommController
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-``timeout`` of ``CommController`` accepts a number of seconds or a ``datetime.timedelta`` and defaults to 600 seconds; ``bool`` values and non-positive numbers are rejected. The code below does not require starting multiple processes.
 
 get_local_rank
 ^^^^^^^^^^^^^^^^^^^^^^^
@@ -1481,13 +1476,13 @@ RowParallelLinear
         print(f'Accuracy of the model on the 10000 Train images: {train_acc}% time cost {time2 - time1}')
 
 Bit Reordering
-=================================
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Qubit reordering is a technique in bit parallelism. Its core idea is to reduce the number of bit permutations required in bit-parallel execution by changing the order of quantum logic gates during bit parallelism. Below are the modules needed to build large-qubit quantum circuits based on bit parallelism. See the paper `Lazy Qubit Reordering for Accelerating Parallel State-Vector-based Quantum Circuit Simulation <https://export.arxiv.org/abs/2410.04252>`__ .
 
 
 DistributedQMachine
-^^^^^^^^^^^^^^^^^^^^^^^^^^^
+===========================
 
 .. py:class:: pyvqnet.distributed.qubits_reorder.DistributedQMachine(num_wires, dtype=kcomplex64)
 
@@ -1577,7 +1572,7 @@ DistributedQMachine
 
 
 DistQuantumLayerAdjoint
-^^^^^^^^^^^^^^^^^^^^^^^^^^
+==========================
 .. py:class:: pyvqnet.distributed.qubits_reorder.DistQuantumLayerAdjoint(vqc_module,name)
 
     A DistQuantumLayer layer that computes gradients of parameters in bit-parallel computation using the adjoint method.
@@ -1698,7 +1693,7 @@ ParallelTrainingWrapper
 
     :param pipeline_def: Model definition. The following four forms are supported:
 
-        1. Handwritten dictionary list (legacy pipeline_def):
+        1. Handwritten dictionary list:
 
            ``[{"type": "classical", "layers": [...]}, ...]``
 
@@ -1743,108 +1738,23 @@ ParallelTrainingWrapper
 
         :return: The pipeline model.
 
+    The example below runs a two-stage classical-VQC hybrid pipeline on the default backend: ``pipeline_parallel_size`` = 2, ``qubits_parallel_size`` = 2 and ``data_parallel_size`` = 1, four processes in total. Launch it with ``vqnetrun --nproc_per_node 4 -- python train.py``.
+
     Example::
 
-        import numpy as np
-        import torch
-        import pyvqnet
-        from pyvqnet.logger import logger
-        logger.setLevel("WARNING")   # keep the INFO plan log out of the printed output
-        pyvqnet.backends.set_backend("torch")
-        pyvqnet.utils.set_random_seed(0)
-        torch.manual_seed(0)
-        from pyvqnet.distributed.hybrid import get_parallel_wrapper
-        ParallelTrainingWrapper = get_parallel_wrapper()
-        from pyvqnet.distributed.hybrid.common.partition import StageType
-        from pyvqnet.qnn.vqc.sv.torch import QMachine, QModule, MeasureAll, RY, rx
-
-
-        class VQCModel(QModule):
-            def __init__(self, bit_rank=0):
-                super().__init__()
-                self.qm = QMachine(3)
-                self.params = torch.nn.Parameter(torch.tensor([0.1, 0.2, 0.3]))
-                self.enc = [RY(trainable=False, wires=[i]) for i in range(3)]
-                self.measure = MeasureAll(obs={"Z0": 1.0})
-
-            def forward(self, x):
-                self.qm.reset_states(x.shape[0])
-                for i in range(3):
-                    rx(q_machine=self.qm, params=self.params[i], wires=i)
-                    self.enc[i](params=x[:, i].reshape(-1, 1), q_machine=self.qm)
-                return self.measure(q_machine=self.qm)
-
-
-        class LinearBlock(torch.nn.Module):
-            def __init__(self, in_dim=3, out_dim=3):
-                super().__init__()
-                self.lin = torch.nn.Linear(in_dim, out_dim)
-
-            def forward(self, x):
-                return self.lin(x)
-
-
-        class Dataset:
-            def __init__(self, n=16):
-                rng = np.random.default_rng(0)
-                self.data = rng.standard_normal((n, 3)).astype(np.float32)
-                self.labels = rng.standard_normal((n,)).astype(np.float32)
-                self.num_samples = n
-
-            def __len__(self):
-                return self.num_samples
-
-            def __getitem__(self, i):
-                return self.data[i], self.labels[i]
-
-
-        args = {
-            "device": "cpu",
-            "data_parallel_size": 1,
-            "pipeline_parallel_size": 1,
-            "qubits_parallel_size": 1,
-            "train_batch_size": 8,
-            "train_micro_batch_size_per_gpu": 8,
-            "epochs": 1,
-            "steps": 2,
-            "loss": lambda labels, y: torch.nn.functional.mse_loss(y.reshape(-1, 1), labels.reshape(-1, 1)),
-            "optimizer": {"type": "Adam", "params": {"lr": 0.01}},
-        }
-        model_spec = [("classical", [LinearBlock()]), ("vqc", VQCModel)]
-        w = ParallelTrainingWrapper(args, model_spec, Dataset())
-        print(w.stage_spec.stage_type.name, w.partition.total_pp_size)
-        print([s.stage_type.name for s in w.stage_spec.sub_stages])
-        loss_dict = w.train_batch()
-        print(loss_dict)
-        print([tuple(p.shape) for p in w.executor.get_params()])
-        # STAGE 1
-        # ['CLASSICAL', 'VQC_WHOLE']
-        # {0: 1.4253586530685425, 1: 1.9046924114227295}
-        # [(3, 3), (3,), (3,)]
-
-    The following is an example of a multi-process hybrid classical-VQC pipeline (default backend, ``vqnetrun --nproc_per_node 4 -- python your_script.py``):
-
-    .. code-block:: python
-
-        import os
-        import sys
-
+        # vqnetrun --nproc_per_node 4 -- python train.py
         import numpy as np
 
         import pyvqnet
         import pyvqnet.nn as nn
-
-        from pyvqnet.qnn.vqc import rx, ry, rz, crx, MeasureAll
+        from pyvqnet.logger import logger
         from pyvqnet.nn import CrossEntropyLoss
+        from pyvqnet.qnn.vqc import MeasureAll, crx, rx, ry, rz
         from pyvqnet.distributed.configs import comm as dist
         from pyvqnet.distributed.hybrid import HybridDistributedQMachine, ParallelTrainingWrapper
 
-        NUM_WIRES = 8
-        N_VQC_PARAMS = NUM_WIRES * 4  # 32
-        BSZ = 32
-        STEPS = 1
-        LR = 0.01
-        SEED = 42
+        NUM_WIRES = 8  # each bit-parallel rank holds NUM_WIRES / qubits_parallel_size qubits
+        BSZ, STEPS, SEED = 32, 1, 42
 
 
         class MyVQC(nn.Module):
@@ -1855,7 +1765,7 @@ ParallelTrainingWrapper
                 self.qm.set_just_defined(True)
                 self.qm.set_save_op_history_flag(True)
                 self.qm.set_qr_config({"qubit": NUM_WIRES, "global_qubit": 1})
-                self.params = nn.Parameter([N_VQC_PARAMS])
+                self.params = nn.Parameter([NUM_WIRES * 4])
                 self.measure = MeasureAll(obs=[{f"Z{i}": 1.0} for i in range(NUM_WIRES)])
 
             def forward(self, x):
@@ -1867,15 +1777,13 @@ ParallelTrainingWrapper
                     ry(q_machine=self.qm, params=self.params[3 * i + 1], wires=i)
                     rz(q_machine=self.qm, params=self.params[3 * i + 2], wires=i)
                 for i in range(NUM_WIRES):
-                    crx(
-                        q_machine=self.qm,
-                        wires=[i, (i + 1) % NUM_WIRES],
-                        params=self.params[NUM_WIRES * 3 + i],
-                    )
+                    crx(q_machine=self.qm, wires=[i, (i + 1) % NUM_WIRES],
+                        params=self.params[NUM_WIRES * 3 + i])
                 return self.measure(q_machine=self.qm)
 
 
         class DS:
+
             def __init__(self, X, Y):
                 self.data = X
                 self.labels = Y
@@ -1890,25 +1798,19 @@ ParallelTrainingWrapper
 
         def main():
             pyvqnet.backends.set_backend("pyvqnet")
-            rank = dist.get_rank()
+            logger.setLevel("WARNING")
             ws = dist.get_world_size()
             assert ws == 4, f"requires vqnetrun --nproc_per_node 4, got {ws}"
-            os.environ["LOCAL_RANK"] = str(dist.get_local_rank())
             pyvqnet.utils.set_random_seed(SEED)
             np.random.seed(SEED)
 
-            # synthetic dataset
+            # 8-class synthetic data, 7 input features
             rng = np.random.RandomState(7)
             N = 256
             X = rng.randn(N, 7).astype(np.float32)
             Y = (np.arange(N) % 8).astype(np.int64)
-            for i in range(N):
-                c = Y[i]
-                X[i, c % 7] += 3.0 * (1 if c < 4 else -1)
+            X[np.arange(N), Y % 7] += np.where(Y < 4, 3.0, -3.0)
 
-            ds = DS(X, Y)
-
-            # 2-stage composite pipeline: classical+VQC | VQC+classical
             args = {
                 "device": "cpu",
                 "train_batch_size": BSZ,
@@ -1919,44 +1821,28 @@ ParallelTrainingWrapper
                 "pipeline_parallel_size": 2,
                 "qubits_parallel_size": 2,
                 "loss": CrossEntropyLoss(),
-                "optimizer": {"type": "Adam", "params": {"lr": LR}},
-                "steps_per_print": 50,
+                "optimizer": {"type": "Adam", "params": {"lr": 0.01}},
                 "seed": SEED,
             }
+            # stage 0: classical layer + first half of the VQC qubits; stage 1: second half + classical layer
             pipeline_def = [
-                {
-                    "type": "stage",
-                    "sub": [
-                        {"type": "classical", "layers": [nn.Linear(7, NUM_WIRES)]},
-                        {
-                            "type": "vqc_split",
-                            "module_class": MyVQC,
-                            "vqc_stages": 2,
-                            "vqc_slice": 0,
-                        },
-                    ],
-                },
-                {
-                    "type": "stage",
-                    "sub": [
-                        {
-                            "type": "vqc_split",
-                            "module_class": MyVQC,
-                            "vqc_stages": 2,
-                            "vqc_slice": 1,
-                        },
-                        {"type": "classical", "layers": [nn.Linear(NUM_WIRES, 8)]},
-                    ],
-                },
+                {"type": "stage", "sub": [
+                    {"type": "classical", "layers": [nn.Linear(7, NUM_WIRES)]},
+                    {"type": "vqc_split", "module_class": MyVQC, "vqc_stages": 2, "vqc_slice": 0},
+                ]},
+                {"type": "stage", "sub": [
+                    {"type": "vqc_split", "module_class": MyVQC, "vqc_stages": 2, "vqc_slice": 1},
+                    {"type": "classical", "layers": [nn.Linear(NUM_WIRES, 8)]},
+                ]},
             ]
 
-            w = ParallelTrainingWrapper(args, pipeline_def, ds)
+            w = ParallelTrainingWrapper(args, pipeline_def, DS(X, Y))
+            loss_dict = w.train_batch()
+            if dist.get_rank() == 0:
+                print(loss_dict)
 
-            # run training for one batch
-            w.train_batch()
+            # {1: 2.2080116}
 
 
         if __name__ == "__main__":
             main()
-
-

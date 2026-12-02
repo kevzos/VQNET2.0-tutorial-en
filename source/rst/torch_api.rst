@@ -44,7 +44,7 @@ set_backend
 
 .. py:function:: pyvqnet.backends.set_backend(backend_name)
 
-    This function switches the computation and data storage backend. You can choose pyvqnet native computation, C++ automatic differentiation, or the PyTorch-based backend, allowing flexible switching between different performance and compatibility requirements. The default is "pyvqnet-ad"; it can be set to "torch" (``torch-native`` and ``torch`` have been merged and have the same effect).
+    This function switches the computation and data storage backend. You can choose pyvqnet native computation, C++ automatic differentiation, or the PyTorch-based backend, allowing flexible switching between different performance and compatibility requirements. The default is "pyvqnet-ad"; it can be set to "torch" (``"torch-native"`` is its alias; both use the same implementation).
 
     After ``pyvqnet.backends.set_backend("pyvqnet")``, all ``data`` member variables of VQNet ``QTensor`` use ``pyvqnet._core.Tensor`` to store data, computation uses the pyvqnet C++ library, and automatic differentiation is completed in C++.
 

@@ -2809,6 +2809,10 @@ VQC_Purity
 
     :return: The purity at the corresponding qubit positions, a ``QTensor``. Its shape is ``(1, 1)`` when the batch size is 1 and ``(batchsize,)`` otherwise, where batchsize is the batch size passed to ``q_machine.reset_states(b)``; when ``qubits_idx`` covers all qubits, the integer ``1`` is returned directly.
 
+    .. note::
+
+        ``pyvqnet.qnn.vqc.vqc_purity`` is the same function as ``VQC_Purity``; ``VQC_Purity`` is its capitalized alias.
+
     Example::
 
         from pyvqnet.qnn.vqc import VQC_Purity, vqc_purity, rx, ry, cnot, QMachine
@@ -2845,13 +2849,6 @@ VQC_Purity
         # <QTensor [2] DEV_CPU float32>
 
 
-vqc_purity
----------------------------------------------------------------
-
-.. py:function:: pyvqnet.qnn.vqc.vqc_purity(q_machine, qubits_idx, num_wires=None)
-
-    This is the same function as ``pyvqnet.qnn.vqc.VQC_Purity`` (``VQC_Purity`` is its capitalized alias), with the same parameters and return value.
-
 VQC_VarMeasure
 ---------------------------------------------------------------
 
@@ -2863,6 +2860,10 @@ VQC_VarMeasure
     :param obs: Measurement observable. Currently supports the Hadamard, I, PauliX, PauliY, and PauliZ observables.
 
     :return: The computed variance of the observable, a ``QTensor`` of shape ``(batchsize, 1)``, where batchsize is the batch size passed to ``q_machine.reset_states(b)``. The gates applied during the computation to diagonalize ``obs`` are undone before returning, so the state vector of ``q_machine`` is left unchanged.
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_var_measure`` is the same function as ``VQC_VarMeasure``; ``VQC_VarMeasure`` is its capitalized alias.
 
     Example::
 
@@ -2906,6 +2907,10 @@ VQC_DensityMatrixFromQstate
     :param indices: List of qubit indices in the considered subsystem.
     :param num_wires: Number of qubits. Default: None; needed only when ``state`` is a density matrix.
     :return: The density matrix, a ``QTensor`` with the same data type as ``state``. For an input with a batch dimension, a density matrix of size ``(b, 2**len(indices), 2**len(indices))``, where b is the batch size passed to ``q_machine.reset_states(b)``; for an input of shape ``(2**N,)``, the returned shape is ``(2**len(indices), 2**len(indices))``.
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_density_matrix_from_qstate`` is the same function as ``VQC_DensityMatrixFromQstate``; ``VQC_DensityMatrixFromQstate`` is its capitalized alias.
 
     Example::
 
@@ -2964,11 +2969,15 @@ VQC_DensityMatrix
 
 .. py:function:: pyvqnet.qnn.vqc.VQC_DensityMatrix(q_machine, indices)
 
-    Computes the density matrix of the current quantum state of the simulator on the qubits ``indices``. The lower-case function name ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_density_matrix`` refers to the same function.
+    Computes the density matrix of the current quantum state of the simulator on the qubits ``indices``.
 
     :param q_machine: A ``pyvqnet.qnn.vqc.QMachine`` simulator.
     :param indices: List of qubit indices in the considered subsystem.
     :return: The density matrix, a ``QTensor`` of shape ``(b, 2**len(indices), 2**len(indices))``, where b is the batch size passed to ``q_machine.reset_states(b)``.
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_density_matrix`` is the same function as ``VQC_DensityMatrix``; ``VQC_DensityMatrix`` is its capitalized alias.
 
     Example::
 
@@ -2996,12 +3005,16 @@ VQC_PartialTrace
 
 .. py:function:: pyvqnet.qnn.vqc.VQC_PartialTrace(q_machine, indices, num_wires=None)
 
-    Computes the density matrix of the remaining subsystem after the partial trace over the qubits ``indices`` (that is, after discarding these qubits). The lower-case function name ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_partial_trace`` refers to the same function.
+    Computes the density matrix of the remaining subsystem after the partial trace over the qubits ``indices`` (that is, after discarding these qubits).
 
     :param q_machine: A ``pyvqnet.qnn.vqc.QMachine`` simulator; it can also be a state-vector ``QTensor`` of shape ``(2**N,)``, ``(batchsize, 2**N)`` or ``(batchsize, 2, ..., 2)``, or a density-matrix tensor for which ``num_wires`` is given.
     :param indices: List of the qubit indices that are traced out (discarded).
     :param num_wires: Number of qubits. Default: None; it is given only when ``q_machine`` is a density-matrix tensor (of shape ``(2**N, 2**N)`` or ``(batchsize, 2**N, 2**N)``).
     :return: The density matrix of the remaining subsystem, a ``QTensor`` of shape ``(b, 1, 2**m, 2**m)``, where :math:`m` is the number of remaining qubits and b is the batch size; a one-dimensional state-vector input returns ``(1, 2**m, 2**m)``.
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_partial_trace`` is the same function as ``VQC_PartialTrace``; ``VQC_PartialTrace`` is its capitalized alias.
 
     Example::
 
@@ -3028,12 +3041,16 @@ VQC_VN_Entropy
 
 .. py:function:: pyvqnet.qnn.vqc.VQC_VN_Entropy(q_machine, indices, base=None)
 
-    Computes the von Neumann entropy :math:`S = -\text{Tr}(\rho \ln \rho)` of the subsystem on the qubits ``indices``, where :math:`\rho` is the reduced density matrix of that subsystem; eigenvalues smaller than ``1e-8`` are treated as 0. The lower-case function name ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_vn_entropy`` refers to the same function.
+    Computes the von Neumann entropy :math:`S = -\text{Tr}(\rho \ln \rho)` of the subsystem on the qubits ``indices``, where :math:`\rho` is the reduced density matrix of that subsystem; eigenvalues smaller than ``1e-8`` are treated as 0.
 
     :param q_machine: A ``pyvqnet.qnn.vqc.QMachine`` simulator.
     :param indices: List of qubit indices in the considered subsystem.
     :param base: Base of the logarithm. Default: None, which uses the natural logarithm.
     :return: The entropy of each sample, a ``QTensor`` of shape ``(b,)``, where b is the batch size passed to ``q_machine.reset_states(b)``.
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_vn_entropy`` is the same function as ``VQC_VN_Entropy``; ``VQC_VN_Entropy`` is its capitalized alias.
 
     Example::
 
@@ -3069,13 +3086,17 @@ VQC_Mutual_Info
 
 .. py:function:: pyvqnet.qnn.vqc.VQC_Mutual_Info(q_machine, indices0, indices1, base=None)
 
-    Computes the mutual information :math:`I(A:B) = S(\rho_A) + S(\rho_B) - S(\rho_{AB})` between the two subsystems ``indices0`` and ``indices1``, where :math:`S` is the von Neumann entropy. The lower-case function name ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_mutual_info`` refers to the same function.
+    Computes the mutual information :math:`I(A:B) = S(\rho_A) + S(\rho_B) - S(\rho_{AB})` between the two subsystems ``indices0`` and ``indices1``, where :math:`S` is the von Neumann entropy.
 
     :param q_machine: A ``pyvqnet.qnn.vqc.QMachine`` simulator.
     :param indices0: List of qubit indices of subsystem A.
     :param indices1: List of qubit indices of subsystem B. The two subsystems must not contain the same qubit, otherwise a ``ValueError`` is raised.
     :param base: Base of the logarithm. Default: None, which uses the natural logarithm.
     :return: The mutual information of each sample, a ``QTensor`` of shape ``(b,)``, where b is the batch size passed to ``q_machine.reset_states(b)``.
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_mutual_info`` is the same function as ``VQC_Mutual_Info``; ``VQC_Mutual_Info`` is its capitalized alias.
 
     Example::
 
@@ -3099,11 +3120,15 @@ VQC_MeyerWallachMeasure
 
 .. py:function:: pyvqnet.qnn.vqc.VQC_MeyerWallachMeasure(q_machine, num_wires=None)
 
-    Computes the Meyer-Wallach entanglement measure :math:`Q = 2\left(1 - \frac{1}{n}\sum_{k=0}^{n-1} \text{Tr}(\rho_k^2)\right)` of the quantum state, where :math:`\rho_k` is the reduced density matrix of the :math:`k`-th qubit and :math:`n` is the number of qubits; it is 0 for product states and 1 for maximally entangled states. The lower-case function name ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_meyer_wallach_measure`` refers to the same function.
+    Computes the Meyer-Wallach entanglement measure :math:`Q = 2\left(1 - \frac{1}{n}\sum_{k=0}^{n-1} \text{Tr}(\rho_k^2)\right)` of the quantum state, where :math:`\rho_k` is the reduced density matrix of the :math:`k`-th qubit and :math:`n` is the number of qubits; it is 0 for product states and 1 for maximally entangled states.
 
     :param q_machine: A ``pyvqnet.qnn.vqc.QMachine`` simulator; it can also be a density-matrix tensor for which ``num_wires`` is given.
     :param num_wires: Number of qubits. Default: None; it is not needed when a simulator is passed and is given only when ``q_machine`` is a density-matrix tensor.
     :return: The Meyer-Wallach entanglement measure of each sample, a ``QTensor`` of shape ``(b,)``, where b is the batch size passed to ``q_machine.reset_states(b)``.
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_meyer_wallach_measure`` is the same function as ``VQC_MeyerWallachMeasure``; ``VQC_MeyerWallachMeasure`` is its capitalized alias.
 
     Example::
 
@@ -4947,7 +4972,7 @@ QuantumLayerAdjoint
 
     An automatically differentiable QuantumLayer that computes gradients with the adjoint method, see `Efficient calculation of gradients in classical simulations of variational quantum algorithms <https://arxiv.org/abs/2009.02823>`_.
 
-    The adjoint mode is switched on automatically by this layer on every forward pass: when the forward pass starts, the ``QMachine`` used by ``vqc_module`` is switched to adjoint mode (``qm.is_adjoint()`` is then ``True``) and the gates of the circuit are recorded instead of being executed one by one; when the forward pass ends, the previous mode is restored (``qm.is_adjoint()`` is ``False``). When ``backward()`` is called, the whole circuit is swept in reverse starting from the state vector before the measurement, which gives the gradients of all input angles and all trainable parameters at once. The ``QMachine`` itself does not need any gradient mode to be set.
+    The adjoint mode is switched on automatically by this layer on every forward pass: when the forward pass starts, the ``QMachine`` used by ``vqc_module`` is switched to adjoint mode and the gates of the circuit are recorded instead of being executed one by one; when the forward pass ends, the previous mode is restored.
 
     ``train()`` / ``eval()`` are used in the same way as for other ``pyvqnet.nn.Module``; whether the layer is in training mode does not affect its forward pass and gradient computation.
 
@@ -4970,13 +4995,7 @@ QuantumLayerAdjoint
 
         The per-op adjoint path supports variational circuits composed of the following parameterized logic gates: ``RX``, ``RY``, ``RZ``, ``PhaseShift``, ``RXX``, ``RYY``, ``RZZ``, ``RZX``, ``U1``, ``U2``, ``U3``, and other non-parameterized logic gates. It also supports gates that can be decomposed into these gates (for example ``CRX``, ``CRY``, ``CRZ``, ``Toffoli``, ``CSWAP``, ``qft``, ``MulticontrolledX``).
 
-    .. py:method:: invalidate_execution_plans()
-
-        Discard the cached tile execution plans and the backward context saved by the last forward pass; the next forward pass records the circuit again.
-
-    .. py:method:: invalidate_engine_plan()
-
-        An alias of ``invalidate_execution_plans``.
+    ``pyvqnet.qnn.vqc.QuantumAdjointLayer`` is an alias of ``QuantumLayerAdjoint``.
 
     Example::
 
@@ -5045,10 +5064,6 @@ QuantumLayerAdjoint
 
         # [[1.3334608]]
         # <QTensor [1, 1] DEV_CPU float32>
-
-    The following example measures a 4x4 Hermitian operator with ``QInfoMeasurement("expectation")`` inside ``QuantumLayerAdjoint`` and compares the results with the automatic differentiation obtained without this layer.
-
-    ``pyvqnet.qnn.vqc.QuantumAdjointLayer`` is an alias of ``QuantumLayerAdjoint``.
 
 
 
@@ -5346,87 +5361,7 @@ QNG
 
         Zero the gradients of the parameters in the optimizer.
 
-    Example::
 
-        from pyvqnet.qnn.vqc import QMachine, RX, RY, RZ, CNOT, rz, PauliX, qmatrix, PauliZ, Probability, rx, ry, MeasureAll, U2
-        from pyvqnet.tensor import QTensor, tensor
-        import pyvqnet
-        import numpy as np
-
-        from pyvqnet.qnn.vqc import wrapper_calculate_qng
-
-        class QModel(pyvqnet.nn.Module):
-            def __init__(self, num_wires, dtype):
-                super(QModel, self).__init__()
-
-                self._num_wires = num_wires
-                self._dtype = dtype
-                self.qm = QMachine(num_wires, dtype=dtype)
-                self.rz_layer1 = RZ(trainable=False, wires=0)
-                self.rz_layer2 = RZ(trainable=False, wires=1)
-                self.u2_layer1 = U2(trainable=False, wires=0)
-                self.l_train1 = RY(trainable=True, wires=1)
-                self.l_train1.params.init_from_tensor(
-                    QTensor([333], dtype=pyvqnet.kfloat32))
-                self.l_train2 = RX(trainable=True, wires=2)
-                self.l_train2.params.init_from_tensor(
-                    QTensor([4444], dtype=pyvqnet.kfloat32))
-                self.xlayer = PauliX(wires=0)
-                self.cnot01 = CNOT(wires=[0, 1])
-                self.cnot12 = CNOT(wires=[1, 2])
-                self.measure = MeasureAll(obs={'Y0': 1})
-
-            @wrapper_calculate_qng
-            def forward(self, x, *args, **kwargs):
-                self.qm.reset_states(x.shape[0])
-
-                ry(q_machine=self.qm, wires=0, params=np.pi / 4)
-                ry(q_machine=self.qm, wires=1, params=np.pi / 3)
-                ry(q_machine=self.qm, wires=2, params=np.pi / 7)
-                self.rz_layer1(q_machine=self.qm, params=x[:, [0]])
-                self.rz_layer2(q_machine=self.qm, params=x[:, [1]])
-
-                self.u2_layer1(q_machine=self.qm, params=x[:, [4, 5]])  #
-
-                self.cnot01(q_machine=self.qm)
-                self.cnot12(q_machine=self.qm)
-                ry(q_machine=self.qm, wires=0, params=np.pi / 7)
-                ry(q_machine=self.qm, wires=1, params=x[:, [2]])
-                rx(q_machine=self.qm, wires=2, params=x[:, [3]])
-                rz(q_machine=self.qm, wires=1, params=x[:, [3]])
-                ry(q_machine=self.qm, wires=0, params=np.pi / 7)
-                rz(q_machine=self.qm, wires=1, params=x[:, [3]])
-
-                self.cnot01(q_machine=self.qm)
-                self.cnot12(q_machine=self.qm)
-                rlt = self.measure(q_machine=self.qm)
-                return rlt
-
-        qmodel = QModel(3, pyvqnet.kcomplex64)
-
-        x = QTensor([[1111.0, 2222, 333,444, 55, 666]], requires_grad=True)
-
-        qng = pyvqnet.qnn.vqc.QNG(qmodel,0.01)
-        qng.step(x)
-
-        print(x)
-        print(x.grad)
-        print(qmodel.l_train1.params)
-        print(qmodel.l_train2.params)
-
-
-
-        # [[1111.,2222., 333., 444.,  55., 666.]]
-        # <QTensor [1, 6] DEV_CPU float32>
-
-        # [[ 0.4306372, 0.0076731,-0.9832919, 1.0491865, 1.1636074, 0.0925422]]
-        # <QTensor [1, 6] DEV_CPU float32>
-
-        # [[333.]]
-        # <Parameter [1, 1] DEV_CPU float32>
-
-        # [[4444.]]
-        # <Parameter [1, 1] DEV_CPU float32>
 
     In the following example the circuit has a single trainable ``RY`` gate: :math:`C = \langle Z_0\rangle = \cos\theta`, the metric is :math:`G = 1/4`, and one quantum natural gradient update is :math:`\theta' = \theta + 4\eta\sin\theta`.
 
@@ -5873,7 +5808,7 @@ This test uses the 10-qubit, 10-layer VQC circuit from the Origin Quantum large 
 
   RY(data) → [RY(param) → CRZ(param) → RY(param) → CRZ(param)] × L
 
-Each layer contains 40 parameters (4 groups × 10 qubits), for 400 parameters in total. Batch sizes range from 1 to 1024. Trial counts: 20 for VQNet and TQ; 2 for PL and other slower frameworks, which were run only twice to save time with batched data.
+Each layer contains 40 parameters (4 groups × 10 qubits), for 400 parameters in total. Batch sizes range from 1 to 1024. Trial counts: 20 for VQNet and TQ; 2 for PL and other slower frameworks.
 
 .. image:: ./images/grad_benchmarks_10q_ry_crz.png
    :width: 600 px
