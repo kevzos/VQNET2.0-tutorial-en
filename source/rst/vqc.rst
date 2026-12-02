@@ -9324,7 +9324,7 @@ Each ``QMachine`` can hold one ``NoiseModel``; the model is not process-global, 
 NoiseRule
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseRule(channel, params, gate_names=("*",), qubits=("*",), position="after_gate")
+.. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseRule(channel, params, gate_names=("*",), qubits=("*",), position="after_gate", gate_qubits=None)
 
     One channel rule: it matches gates or a measurement position and applies a channel to the matched qubits.
 
@@ -9364,6 +9364,26 @@ NoiseModel
         print(model.enabled)
 
         # True
+
+readout_confusion
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. py:function:: pyvqnet.qnn.vqc.readout_confusion(probs, readout)
+
+    Apply the readout confusion map at the probability level and return ``p' = Mᵀ p``. Use it to simulate or train with readout error.
+
+    :param probs: Tensor whose last axis holds the ``2**m`` probabilities of ``m`` wires.
+    :param readout: Readout model: a flip rate, one 2x2 row-stochastic matrix, or one model per wire.
+    :return: Confused probabilities with the same shape and dtype as ``probs``.
+
+    Example::
+
+        from pyvqnet.qnn.vqc import readout_confusion, readout_matrix
+        from pyvqnet.tensor import QTensor
+
+        matrix = readout_matrix(0.1, 0.3)
+        ideal = QTensor([[0.75, 0.25]])
+        readout_confusion(ideal, matrix)
 
 set_noise_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

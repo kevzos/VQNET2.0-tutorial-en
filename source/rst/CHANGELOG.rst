@@ -11,12 +11,14 @@ Added
 - Added ``QInfoMeasurement``, the exact density-matrix simulator ``pyvqnet.qnn.vqc.dm``, noise channels and ``NoiseModel`` / ``NoiseRule``.
 - Added finite-shot tools, trainability diagnostics, ``CommController.timeout`` and the declarative ``ParallelTrainingWrapper``.
 - Added ``QTensor.requires_grad_`` / ``bool``, ``Module.to`` and ``Parameter.from_tensor``.
+- Added ``readout_confusion``, ``NoiseRule.gate_qubits`` and ``save_noise_aware_vqc`` / ``load_noise_aware_vqc``.
 
 Changed
 ===================
 - ``QMachine`` no longer accepts ``grad_mode``; use ``QuantumLayerAdjoint``. ``HermitianExpval`` is replaced by ``QInfoMeasurement("expectation", obs=...)``.
 - ``pyvqnet.native`` / ``pyvqnet.torch`` moved under ``pyvqnet.backends``; ``pyvqnet.qnn.measure`` / ``pyvqnet.qnn.template`` are exported from ``pyvqnet.qnn``.
 - Autograd semantics now follow torch; random streams and argument checks changed.
+- ``CompatibleLayer`` and ``qgenerator_circuit`` now use the corrected spelling; the old spellings remain as compatibility aliases.
 
 Removed
 ===================
@@ -25,6 +27,7 @@ Removed
 Fixed
 ===================
 - Fixed ``QLinear`` / ``QConv`` gradients, ``QNG``, ``eigvalsh``, ``SPSA``, lazy conjugation and several distributed communication issues.
+- Corrected misleading out-of-bounds/empty-slice errors, ``QTensor.data`` assignment, parameter/``QMachine`` device-mismatch diagnostics and out-of-memory messages.
 
 
 [v2.18.2] - 2026-08-17
