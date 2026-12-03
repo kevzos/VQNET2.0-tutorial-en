@@ -9513,7 +9513,7 @@ QMachine
 
     .. note::
 
-        ``reset_states(batchsize)`` must be called before running a complete quantum circuit each time. The density matrix takes no part in the saving and loading of ``state_dict``.
+        ``reset_states(batchsize)`` must be called before running a complete quantum circuit each time. The density matrix is a state buffer and is saved and loaded with ``state_dict``; ``save_noise_aware_vqc`` / ``load_noise_aware_vqc`` support density-matrix machines as well.
 
     :param num_wires: Number of qubits.
     :param dtype: Data type used for the computation: ``pyvqnet.kcomplex64`` (the default) or ``pyvqnet.kcomplex128``, which correspond to a parameter precision of ``pyvqnet.kfloat32`` and ``pyvqnet.kfloat64`` respectively.
@@ -9607,3 +9607,48 @@ QMachine
         print(theta.grad.to_numpy())
 
         # [[-0.51537415]]
+
+
+Saving and Loading Noise Models
+---------------------------------------------------------------
+
+``save_noise_aware_vqc`` and ``load_noise_aware_vqc`` write model parameters, the ``NoiseModel`` attached to each ``QMachine`` and caller metadata to one file. They support statevector and density-matrix models.
+
+save_noise_aware_vqc
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. py:function:: pyvqnet.utils.storage.save_noise_aware_vqc(model, path, metadata=None, noise_models=None)
+
+    Save model parameters, attached ``NoiseModel`` objects and caller metadata to one file.
+
+    :param model: ``Module`` to save.
+    :param path: File name or writable file object.
+    :param metadata: Optional serializable dictionary, such as shot count and measured wires.
+    :param noise_models: Optional mapping from module path to ``NoiseModel`` for ``QMachine`` objects the module tree cannot discover.
+    :return: None.
+
+    Example::
+
+        from pyvqnet.utils.storage import save_noise_aware_vqc
+
+        save_noise_aware_vqc(model, "model.vqnet", metadata={"shots": 500})
+
+load_noise_aware_vqc
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. py:function:: pyvqnet.utils.storage.load_noise_aware_vqc(model, path, strict=True, load_noise=True, allow_backend_mismatch=False)
+
+    Load model parameters, noise models and metadata written by ``save_noise_aware_vqc``.
+
+    :param model: ``Module`` that receives the parameters and noise models.
+    :param path: File name or readable file object.
+    :param strict: Whether parameter names must match exactly; default ``True``.
+    :param load_noise: Whether to restore the saved noise models; default ``True``.
+    :param allow_backend_mismatch: Whether to allow loading across backends; default ``False``.
+    :return: The saved metadata dictionary, or an empty dictionary when none was saved.
+
+    Example::
+
+        from pyvqnet.utils.storage import load_noise_aware_vqc
+
+        metadata = load_noise_aware_vqc(model, "model.vqnet")

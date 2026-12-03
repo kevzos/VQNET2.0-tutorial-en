@@ -376,45 +376,6 @@ load_parameters
         model_para = pyvqnet.utils.storage.load_parameters("tmp.model")
         model1.load_state_dict(model_para)
 
-save_noise_aware_vqc
-=================================
-
-.. py:function:: pyvqnet.utils.storage.save_noise_aware_vqc(model, path, metadata=None, noise_models=None)
-
-    Save model parameters, attached ``NoiseModel`` objects and caller metadata to one file.
-
-    :param model: ``Module`` to save.
-    :param path: File name or writable file object.
-    :param metadata: Optional serializable dictionary, such as shot count and measured wires.
-    :param noise_models: Optional mapping from module path to ``NoiseModel`` for ``QMachine`` objects the module tree cannot discover.
-    :return: None.
-
-    Example::
-
-        from pyvqnet.utils.storage import save_noise_aware_vqc
-
-        save_noise_aware_vqc(model, "model.vqnet", metadata={"shots": 500})
-
-load_noise_aware_vqc
-=================================
-
-.. py:function:: pyvqnet.utils.storage.load_noise_aware_vqc(model, path, strict=True, load_noise=True, allow_backend_mismatch=False)
-
-    Load model parameters, noise models and metadata written by ``save_noise_aware_vqc``.
-
-    :param model: ``Module`` that receives the parameters and noise models.
-    :param path: File name or readable file object.
-    :param strict: Whether parameter names must match exactly; default ``True``.
-    :param load_noise: Whether to restore the saved noise models; default ``True``.
-    :param allow_backend_mismatch: Whether to allow loading across backends; default ``False``.
-    :return: The saved metadata dictionary, or an empty dictionary when none was saved.
-
-    Example::
-
-        from pyvqnet.utils.storage import load_noise_aware_vqc
-
-        metadata = load_noise_aware_vqc(model, "model.vqnet")
-
 ModuleList
 *********************************************************
 .. py:class:: pyvqnet.nn.ModuleList(modules=None)
