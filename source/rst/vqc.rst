@@ -9314,6 +9314,33 @@ Measurement Results under Noise
 * ``Samples(wires=None, obs=None, shots=1, name="")`` draws, for each sample, ``shots`` samples with replacement from its current probability distribution and returns an int64 ``[batchsize, shots, len(wires)]``. The random numbers come from the default random number generator of the backend: ``pyvqnet.utils.set_random_seed(seed)`` resets this random stream, so the first sampling result afterwards is the same for the same seed, and consecutive calls advance the stream in turn. When it is called after ``readout(..., at_measurement=True)``, the readout matrix is folded into the probabilities before sampling.
 
 
+zero-noise extrapolation
+---------------------------------------------------------------
+
+.. py:function:: pyvqnet.qnn.vqc.zne(q_machine, circuit, *args, scale_factors=(1, 3, 5), **kwargs)
+
+    Estimate the zero-noise result by extrapolation. The circuit runs once per scale factor and the results are combined with Richardson weights.
+
+    :param q_machine: Statevector or density-matrix machine that runs the circuit.
+    :param circuit: Callable that builds the circuit and returns its measurement; every call must start from ``reset_states``.
+    :param scale_factors: Distinct positive odd integers; default ``(1, 3, 5)``.
+    :return: Extrapolated result with the same shape and dtype as the circuit's measurement.
+
+    Example::
+
+        from pyvqnet.qnn.vqc import QMachine, Probability, ry, zne
+        from pyvqnet.qnn.vqc.common.noise_model import NoiseModel, NoiseRule, set_noise_model
+
+        qm = QMachine(1)
+        set_noise_model(qm, NoiseModel(rules=(NoiseRule(channel="depolarizing", params={"p": 0.05}),)))
+
+        def circuit():
+            qm.reset_states(1024)
+            ry(q_machine=qm, wires=0, params=0.4)
+            return Probability(wires=[0])(q_machine=qm)
+
+        probs = zne(qm, circuit, scale_factors=(1, 3, 5))
+
 .. _noise-model:
 
 Noise Models
