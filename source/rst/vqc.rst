@@ -3493,6 +3493,76 @@ QInfoMeasurement
 
 
 
+Finite-Shot Estimation
+============================================================
+
+The measurement interfaces return exact values for a given state. Finite-shot estimation draws a finite number of samples from the measurement distribution and estimates observables per Pauli basis group; ``ShotConfig`` describes the shot budget, sampler seed and readout error model, and ``sample_expectation`` returns the estimate for a configuration.
+
+ShotConfig
+------------------------------------------------------------
+
+.. py:class:: pyvqnet.qnn.vqc.ShotConfig(shots=None, seed=None, readout=None, shot_dist=None, target_half_width=None)
+
+    Configuration of a finite-shot estimate.
+
+    :param shots: Number of shots. Default: None, in which case ``sample_expectation`` returns the analytic value without sampling; with ``shot_dist`` set it must be a positive int and is the total budget shared by the Pauli basis groups.
+    :param seed: Sampler seed. Default: None, which uses the seed set by ``pyvqnet.utils.set_random_seed``, or fresh entropy when no seed is set.
+    :param readout: Readout error model: None; a flip rate or a 2x2 row-stochastic matrix applied to every measured wire; or one of those per measured wire in the order of the wires.
+    :param shot_dist: How the shot budget is split over the Pauli basis groups. Default: None, which draws ``shots`` shots per group. ``"uniform"`` splits the budget equally, ``"weighted"`` in proportion to the sum of the absolute coefficients of each group, and ``"optimal"`` in proportion to the square root of the sum of the squared coefficients; a callable receives the group weights, the L1 weights, the per-group minimum and the total budget, and returns whole shot counts.
+    :param target_half_width: Upper bound on the 95% half width of each term's contribution ``c_i<P_i>``; it must be a finite positive number and requires ``shot_dist``. ``ValueError`` is raised when the minimum number of shots needed for the bound exceeds ``shots``.
+
+    Example::
+
+        from pyvqnet.qnn.vqc import ShotConfig
+
+        # 8192 shots on every basis group
+        config = ShotConfig(shots=8192, seed=0)
+
+        # 8192 shots split over the groups, bounding each term's 95% half width
+        config = ShotConfig(shots=8192, shot_dist="optimal", target_half_width=0.05)
+
+sample_expectation
+------------------------------------------------------------
+
+.. py:function:: pyvqnet.qnn.vqc.sample_expectation(qm, obs, config, mitigate_readout=False, regularization=0.0)
+
+    Estimate the expectation value of the Pauli sum ``obs`` on the current state of ``qm`` from finite shots.
+
+    ``obs`` is a Pauli-sum dictionary such as ``{"Z0": 1.0, "X1 Z2": 0.5}``. Terms containing ``X`` or ``Y`` are measured after a rotation to the Z basis, so the readout error model applies to the rotated measurement. When ``config.shots`` is None the analytic value is returned; when ``config.shot_dist`` is None every Pauli basis group draws ``config.shots`` shots, otherwise ``config.shots`` is a total budget split over the groups.
+
+    :param qm: Quantum virtual machine device that holds the current state of the circuit.
+    :param obs: Pauli-sum dictionary whose keys are strings such as ``"X0"`` or ``"Z1 Z2"`` and whose values are coefficients.
+    :param config: Shot budget and readout error model, a ``ShotConfig`` instance.
+    :param mitigate_readout: Whether to mitigate the readout error of the sampled frequencies with ``config.readout``; a readout model is required when True.
+    :param regularization: Tikhonov regularization strength of the readout mitigation. Default: 0.0.
+    :return: The estimated expectation value as a float; the mean over the rows of ``qm`` when it holds more than one row.
+
+    Example::
+
+        from pyvqnet.qnn.vqc import QMachine, ShotConfig, hadamard, sample_expectation
+
+        qm = QMachine(8)
+        qm.reset_states(1)
+        for wire in range(8):
+            hadamard(q_machine=qm, wires=wire)
+
+        # Two Pauli basis groups, Z0 Z1 and X0 X2; the exact value is 0.5
+        obs = {"Z0 Z1": 1.0, "X0 X2": 0.5}
+
+        # 8192 shots on every basis group
+        print(sample_expectation(qm, obs, ShotConfig(shots=8192, seed=4)))
+
+        # 0.498779296875
+
+        # 8192 shots split over the two groups, bounding each term's 95% half width
+        print(sample_expectation(
+            qm, obs,
+            ShotConfig(shots=8192, seed=4, shot_dist="optimal",
+                       target_half_width=0.05)))
+
+        # 0.5034792162607581
+
+
 Commonly Used Variational Quantum Circuit Templates
 ===================================================
 
@@ -8938,6 +9008,8 @@ The available channels are listed below. Every strength parameter must be a Pyth
     "``phase_damping``", "``gamma``, range ``[0, 1]``", "Phase damping channel (loss of coherence)"
     "``decoherence``", "``T1``, ``T2``, ``gate_time``", "T1/T2 decoherence channel"
     "``bit_flip``", "``p``, range ``[0, 1]``", "Bit-flip channel ``E(rho) = (1 - p) rho + p X rho X``"
+    "``pauli_channel``", "``px``, ``py``, ``pz``, each in ``[0, 1]`` and summing to at most 1", "Pauli channel ``E(rho) = (1 - px - py - pz) rho + px X rho X + py Y rho Y + pz Z rho Z``"
+    "``grouped_pauli_channel``", "``(n, 3)`` probability table ``probs``", "Independent Pauli channel on each entry of ``wires``"
     "``readout``", "2x2 row-stochastic matrix ``matrix``", "Readout error channel"
 
 Execution Model
@@ -8947,7 +9019,7 @@ On the state-vector simulator, noise channels are executed as Monte Carlo trajec
 
 * Trajectory: each entry of the batch dimension of ``reset_states(batchsize)`` is an independent trajectory, and every trajectory stays a normalized pure state from beginning to end.
 * Branch: when a channel acts, each trajectory draws one branch according to the probabilities of the Kraus branches, and the Kraus operator of that branch is applied to the state vector of the trajectory; after a non-unitary branch acts, the state is renormalized. The branches of the whole batch are drawn at once by a single batched operation.
-* Branch probabilities: the branch probabilities of ``depolarizing`` and ``bit_flip`` are independent of the state; they are ``1 - 3p/4, p/4, p/4, p/4`` and ``1 - p, p`` respectively. The branch probabilities of the other channels depend only on the probabilities of ``|0>`` and ``|1>`` on that qubit.
+* Branch probabilities: the branch probabilities of ``depolarizing``, ``bit_flip`` and ``pauli_channel`` / ``grouped_pauli_channel`` are independent of the state; they are ``1 - 3p/4, p/4, p/4, p/4``, ``1 - p, p`` and ``1 - px - py - pz, px, py, pz`` respectively. The branch probabilities of the other channels depend only on the probabilities of ``|0>`` and ``|1>`` on that qubit.
 * Random numbers: the branch is decided by uniform random numbers produced by the noise sampling generator, whose seed is set by ``QMachine.set_noise_seed`` or ``set_noise_seed``.
 * Results: the measurement interfaces return the result on each trajectory; for example, ``MeasureAll`` returns ``[batchsize, 1]`` (``obs`` is a dictionary) or ``[batchsize, len(obs)]`` (``obs`` is a list). Averaging over the batch dimension gives an estimate of the noisy expectation, whose statistical error decreases with the number of trajectories as ``1/sqrt(batchsize)``.
 * Gradient: the choice of the branch is not differentiable; what is differentiable is the action of the selected Kraus operator on the state. Differentiating the average over the trajectories (a cost that is linear in the per-trajectory value) with automatic differentiation gives an unbiased estimate of the gradient of the exact noisy expectation, and the estimation noise likewise decreases with the number of trajectories. If the cost is nonlinear in the per-trajectory expectations (for example, a squared error of the per-trajectory expectations), the resulting gradient is biased; ``pyvqnet.qnn.SPSA`` can be used in that case.
@@ -9230,6 +9302,78 @@ readout
         print(np.mean(samples == 0))
 
         # 0.3035
+
+pauli_channel
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. py:function:: pyvqnet.qnn.vqc.pauli_channel(q_machine, wire, px, py, pz)
+
+    Single-qubit Pauli channel acting on qubit ``wire`` of the current state of ``q_machine``. Its Kraus operators are ``sqrt(1 - px - py - pz) I``, ``sqrt(px) X``, ``sqrt(py) Y`` and ``sqrt(pz) Z``, so ``E(rho) = (1 - px - py - pz) rho + px X rho X + py Y rho Y + pz Z rho Z``. The three probabilities are constant hyperparameters; they cannot be trainable parameters.
+
+    :param q_machine: Quantum virtual machine device.
+    :param wire: Qubit index on which the channel acts.
+    :param px: Probability of applying ``X``, in the range ``[0, 1]``.
+    :param py: Probability of applying ``Y``, in the range ``[0, 1]``.
+    :param pz: Probability of applying ``Z``, in the range ``[0, 1]``. The three probabilities must sum to at most 1.
+    :return: None.
+
+    Example::
+
+        import numpy as np
+        from pyvqnet.qnn.vqc import QMachine, MeasureAll, ry, pauli_channel
+
+        qm = QMachine(2)
+        qm.set_noise_seed(7)
+        qm.reset_states(1024)                 # 1024 trajectories
+        ry(q_machine=qm, wires=0, params=0.4)
+        pauli_channel(q_machine=qm, wire=0, px=0.05, py=0.02, pz=0.1)
+        y = MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
+        # <Z0> shrinks by 1 - 2 (px + py)
+        print(y.to_numpy().mean())
+
+        # 0.7861398
+
+        # Exact value
+        print((1 - 2 * (0.05 + 0.02)) * np.cos(0.4))
+
+        # 0.7921124548424812
+
+grouped_pauli_channel
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. py:function:: pyvqnet.qnn.vqc.grouped_pauli_channel(q_machine, wires, probs)
+
+    Apply one Pauli channel per wire in one call, acting on the current state of ``q_machine``. ``probs[i] = (px, py, pz)`` configures ``pauli_channel`` on ``wires[i]``; the group is the tensor product of those channels. The entries of ``wires`` must be distinct, and ``probs`` must contain one row per entry of ``wires``.
+
+    :param q_machine: Quantum virtual machine device.
+    :param wires: Qubit indices on which the channels act; the entries must be distinct.
+    :param probs: An ``(n, 3)`` array or a list of ``(px, py, pz)`` triples, one row per entry of ``wires``.
+    :return: None.
+
+    Example::
+
+        import numpy as np
+        from pyvqnet.qnn.vqc import QMachine, MeasureAll, ry, grouped_pauli_channel
+
+        qm = QMachine(3)
+        qm.set_noise_seed(7)
+        qm.reset_states(1024)                 # 1024 trajectories
+        ry(q_machine=qm, wires=0, params=0.4)
+        grouped_pauli_channel(
+            q_machine=qm,
+            wires=[0, 1, 2],
+            probs=[(0.05, 0.02, 0.1), (0.01, 0.01, 0.02), (0.03, 0.03, 0.03)],
+        )
+        y = MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
+        # <Z0> shrinks by 1 - 2 (px0 + py0)
+        print(y.to_numpy().mean())
+
+        # 0.7861398
+
+        # Exact value
+        print((1 - 2 * (0.05 + 0.02)) * np.cos(0.4))
+
+        # 0.7921124548424812
 
 Training Noisy Variational Circuits
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

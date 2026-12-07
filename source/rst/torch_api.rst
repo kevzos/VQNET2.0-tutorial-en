@@ -5429,6 +5429,26 @@ The selection of the branch is not differentiable: the gradient flows back to th
     :param wire: The qubit the channel acts on.
     :param p: Flip probability, in the range [0, 1].
 
+.. py:function:: pyvqnet.qnn.vqc.pauli_channel(q_machine, wire, px, py, pz)
+   :noindex:
+
+    Single-qubit Pauli channel: applies ``X``, ``Y`` and ``Z`` with probabilities ``px``, ``py`` and ``pz`` respectively, and the identity with the remaining probability; its Kraus operators are :math:`\sqrt{1-p_x-p_y-p_z} I`, :math:`\sqrt{p_x} X`, :math:`\sqrt{p_y} Y` and :math:`\sqrt{p_z} Z`. Each probability is in [0, 1] and their sum is at most 1.
+
+    :param q_machine: The simulator the channel acts on.
+    :param wire: The qubit the channel acts on.
+    :param px: Probability of applying ``X``, in the range [0, 1].
+    :param py: Probability of applying ``Y``, in the range [0, 1].
+    :param pz: Probability of applying ``Z``, in the range [0, 1].
+
+.. py:function:: pyvqnet.qnn.vqc.grouped_pauli_channel(q_machine, wires, probs)
+   :noindex:
+
+    Applies mutually independent Pauli channels to several ``wires`` in one call. Each row ``(px, py, pz)`` of ``probs`` configures ``pauli_channel`` on the corresponding wire; the entries of ``wires`` must be distinct and the number of rows must match the length of ``wires``.
+
+    :param q_machine: The simulator the channel acts on.
+    :param wires: Qubits the channels act on; the entries must be distinct.
+    :param probs: An ``(n, 3)`` array or a list of ``(px, py, pz)`` triples, one row per entry of ``wires``.
+
 .. py:function:: pyvqnet.qnn.vqc.readout(q_machine, wire, matrix, at_measurement=False)
    :noindex:
 
@@ -5441,7 +5461,7 @@ The selection of the branch is not differentiable: the gradient flows back to th
 
 .. note::
 
-    * The parameters ``p``, ``gamma``, ``T1``, ``T2`` and ``gate_time`` must be numbers; values outside the ranges above raise ``ValueError``.
+    * The parameters ``p``, ``gamma``, ``T1``, ``T2``, ``gate_time``, ``px``, ``py`` and ``pz`` must be numbers; values outside the ranges above raise ``ValueError``.
     * A channel requires a state-vector simulator whose compute precision is complex64 or complex128: it raises ``ValueError`` on a tensor-network simulator (``TNQMachine``) and on a qubit-reordering simulator.
     * Noise channels are not supported in adjoint gradient mode: applying a channel inside a module wrapped by ``QuantumLayerAdjoint`` raises ``ValueError``. Use automatic differentiation, the parameter-shift method or SPSA instead.
 

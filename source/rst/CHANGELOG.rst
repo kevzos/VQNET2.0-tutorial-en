@@ -12,6 +12,7 @@ Added
 - Added finite-shot tools, trainability diagnostics, ``CommController.timeout`` and the declarative ``ParallelTrainingWrapper``.
 - Added ``QTensor.requires_grad_`` / ``bool``, ``Module.to`` and ``Parameter.from_tensor``.
 - Added ``readout_confusion``, ``NoiseRule.gate_qubits`` and ``save_noise_aware_vqc`` / ``load_noise_aware_vqc``.
+- Added the ``pauli_channel`` / ``grouped_pauli_channel`` noise channels; ``ShotConfig`` supports ``shot_dist`` / ``target_half_width`` to split a total shot budget over Pauli basis groups and bound each term's 95% half width.
 
 Changed
 ===================
