@@ -3,6 +3,13 @@ VQNet Changelog
 ######################
 
 
+[Unreleased]
+***************************
+
+Added
+===================
+- New joint two-qubit depolarizing noise channel ``depolarizing_2q``, also available as the ``NoiseModel`` rule ``channel="depolarizing_2q"``.
+
 [v2.18.3] - 2026-11-28
 ***************************
 

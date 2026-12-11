@@ -9004,6 +9004,7 @@ The available channels are listed below. Every strength parameter must be a Pyth
     :widths: 22, 32, 46
 
     "``depolarizing``", "``p``, range ``[0, 1]``", "Depolarizing channel ``E(rho) = (1 - p) rho + p I/2``"
+    "``depolarizing_2q``", "``p``, range ``[0, 1]``", "Joint two-qubit depolarizing channel ``E(rho) = (1 - p) rho + p I4 / 4`` acting on two wires"
     "``amplitude_damping``", "``gamma``, range ``[0, 1]``", "Amplitude damping channel (energy relaxation)"
     "``phase_damping``", "``gamma``, range ``[0, 1]``", "Phase damping channel (loss of coherence)"
     "``decoherence``", "``T1``, ``T2``, ``gate_time``", "T1/T2 decoherence channel"
@@ -9087,6 +9088,31 @@ depolarizing
         print(y.to_numpy().mean())
 
         # 0.8724892
+
+depolarizing_2q
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. py:function:: pyvqnet.qnn.vqc.depolarizing_2q(q_machine, wires, p)
+
+    Joint two-qubit depolarizing channel ``E(rho) = (1 - p) rho + p I4 / 4`` on the two ``wires`` of ``q_machine``'s current state. The sixteen two-qubit Pauli operators are equally likely: ``I4`` keeps the weight ``1 - p + p/16`` and each of the other fifteen gets ``p/16``; ``p == 1`` leaves the pair in the maximally mixed state. Unlike applying one single-wire depolarizing channel to each wire, this channel carries correlated two-qubit errors.
+
+    :param q_machine: The quantum machine.
+    :param wires: The two distinct wire indices the channel acts on.
+    :param p: Depolarizing strength in ``[0, 1]``.
+    :return: None.
+
+    Example::
+
+        from pyvqnet.qnn.vqc import QMachine, Probability, cnot, depolarizing_2q
+
+        qm = QMachine(2)
+        qm.set_noise_seed(7)
+        qm.reset_states(4096)                 # 4096 trajectories
+        cnot(q_machine=qm, wires=(0, 1))
+        depolarizing_2q(q_machine=qm, wires=(0, 1), p=0.05)
+        probs = Probability(wires=[0, 1])(q_machine=qm)
+        # |00> keeps 1 - 3p/4 = 0.9625; each of the other outcomes gets p/4 = 0.0125
+        print(probs.to_numpy().mean(axis=0))
 
 amplitude_damping
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
