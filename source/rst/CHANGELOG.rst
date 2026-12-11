@@ -3,13 +3,6 @@ VQNet Changelog
 ######################
 
 
-[Unreleased]
-***************************
-
-Added
-===================
-- New joint two-qubit depolarizing noise channel ``depolarizing_2q``, also available as the ``NoiseModel`` rule ``channel="depolarizing_2q"``.
-
 [v2.18.3] - 2026-11-28
 ***************************
 
@@ -20,6 +13,7 @@ Added
 - Added ``QTensor.requires_grad_`` / ``bool``, ``Module.to`` and ``Parameter.from_tensor``.
 - Added ``readout_confusion``, ``NoiseRule.gate_qubits`` and ``save_noise_aware_vqc`` / ``load_noise_aware_vqc``.
 - Added the ``pauli_channel`` / ``grouped_pauli_channel`` noise channels; ``ShotConfig`` supports ``shot_dist`` / ``target_half_width`` to split a total shot budget over Pauli basis groups and bound each term's 95% half width.
+- Added the joint two-qubit depolarizing noise channel ``depolarizing_2q``, also available as the ``NoiseModel`` rule ``channel="depolarizing_2q"``.
 
 Changed
 ===================
